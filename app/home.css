@@ -1426,6 +1426,17 @@
   gap: 8px;
   padding: 12px 0;
 }
+.home-app .result-actions__note,
+.home-app .result-actions__short-link {
+  flex-basis: 100%;
+  min-width: 0;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.home-app .result-actions__short-link:empty {
+  display: none;
+}
 .home-app .result-actions__secondary .qr-panel {
   flex-basis: 100%;
   margin-top: 8px;

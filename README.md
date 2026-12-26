@@ -37,6 +37,7 @@
 | 重視ポイント | 「こだわり条件」で「近さ ⇄ 公平さ」と**運賃の重視度**を調整． |
 | 運賃概算・直通可能性 | 距離から普通運賃を概算し表示．同一路線なら「直通」を表示． |
 | 共有URL・QR | 入力・条件をURL化してコピー／Web共有／QRコード表示．開くと自動復元．スマートフォンでは端末の共有シートを主ボタンにする．リンクのプレビュー（OGP）には候補駅と平均所要時間（推定）だけを出し，各メンバーの最寄駅や人数は載せない． |
+| 短縮リンク | 「その他」→「短縮リンクを作る」で，コピー・共有・QRに使うURLを短くする．押したときだけ条件をサーバー（SQLite）へ保存し，90日で使えなくなる．従来の長いURLも引き続き開ける． |
 | 出発時刻の逆算 | 集合日時と余裕時間から，各最寄駅を出発する時刻の目安を表示．日付をまたぐ場合は日付も表示．集合の予定を `.ics` で保存できる（各メンバーの最寄駅は含めない）． |
 | 結果コピー | 集合駅と各メンバーの所要時間・運賃をテキストでクリップボードにコピー． |
 | 周辺スポット | カフェ・居酒屋・カラオケなどのカテゴリを選び，集合駅周辺の検索結果を Google マップで開く． |
@@ -62,7 +63,7 @@
 | 経路（任意） | OpenTripPlanner（差し替え式） | `routeProvider` で実所要時間に置換可能．未設定時は距離推定にフォールバック |
 | 周辺スポット | Google マップの検索リンク | APIキー不要．利用者がリンクを開いたときだけ Google へ移動する |
 | QRコード | qrcode（npm） | 共有URLのQRをクライアント側で生成 |
-| 会員ログイン（任意） | Auth.js（Google OAuth）+ SQLite（better-sqlite3） | ログインなしでも検索できる．保存したグループ・履歴だけをサーバーに置く |
+| 会員ログイン（任意） | Auth.js（Google OAuth）+ SQLite（better-sqlite3） | ログインなしでも検索できる．保存したグループ・履歴だけをサーバーに置く（短縮リンクも同じ SQLite に保存する） |
 | テスト | Vitest + Testing Library | 算出ロジック・API・画面部品を同じ仕組みで検証 |
 | ホスティング | Oracle Cloud VM + nginx + PM2 | Always Free枠で無期限無料．Let's EncryptでHTTPS化 |
 | CDN / セキュリティ | Cloudflare | WAF・DDoS防御・オリジンIP秘匿・SSL/TLS |
@@ -87,6 +88,7 @@ flowchart LR
       R1["GET /api/stations<br/>駅マスタ"]
       R2["POST /api/center<br/>中心駅の算出"]
       R4["GET /api/train-information"]
+      R6["POST /api/share<br/>短縮リンクの発行"]
       R5["GET /api/health<br/>デプロイ後の疎通確認"]
     end
 
@@ -182,7 +184,7 @@ EkiHub/
 │   ├── account/               # 会員ページ（マイグループ）
 │   ├── meet/[token]/          # 共有グループの集合ページ（予定・投票）
 │   ├── themes/                # 8種のデザインテーマのCSS
-│   └── api/                   # center / stations / train-information / health と会員系のAPI
+│   └── api/                   # center / stations / train-information / share / health と会員系のAPI
 ├── src/
 │   ├── components/            # React コンポーネント（入力フォーム・結果カード・地図など）
 │   ├── hooks/                 # 駅マスタ・算出・履歴・共有URLなどのフック

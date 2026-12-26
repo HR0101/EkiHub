@@ -64,6 +64,9 @@ export const ja = {
   notFound: {
     title: "ページが見つかりません",
     description: "URLが変更されたか、ページが削除された可能性があります。ホームから駅を検索できます。",
+    linkTitle: "このリンクは使えません",
+    linkDescription:
+      "期限が切れたか、URLが正しくない可能性があります（短縮リンクの期限は{days}日です）。共有した人に新しいリンクを頼むか、ホームから検索してください。",
   },
 
   nav: {
@@ -209,6 +212,12 @@ export const ja = {
     qrAlt: "この条件を開く共有リンクのQRコード",
     qrPreparing: "QRコードを準備しています…",
     qrNote: "スマートフォンで読み取ると、同じ条件で開けます。",
+    shortLink: "短縮リンクを作る",
+    shortLinkCreating: "短縮リンクを作成中…",
+    shortLinkNote:
+      "短縮リンクを作ると、駅名・人数などの条件をサーバーに{days}日間保存します。リンクを開いた人は、これまでの共有URLと同じ内容を見られます。",
+    shortLinkReady: "短縮リンクを作りました。コピー・共有・QRでは、このリンクを使います。",
+    shortLinkFailed: "短縮リンクを作れませんでした。「URLをコピー」と「QR」は、そのまま使えます。",
     copySummary: "結果をコピー",
     print: "印刷",
   },

@@ -56,6 +56,9 @@ export const zh: Messages = {
   notFound: {
     title: "找不到页面",
     description: "页面可能已移动或删除。请返回首页搜索集合车站。",
+    linkTitle: "此链接无法使用",
+    linkDescription:
+      "链接可能已过期，或网址有误（短链接的有效期为{days}天）。请向分享者索取新链接，或从首页重新搜索。",
   },
 
   nav: {
@@ -201,6 +204,12 @@ export const zh: Messages = {
     qrAlt: "打开相同条件的分享链接二维码",
     qrPreparing: "正在生成二维码…",
     qrNote: "用手机扫描即可以相同条件打开。",
+    shortLink: "创建短链接",
+    shortLinkCreating: "正在创建短链接…",
+    shortLinkNote:
+      "创建短链接后，车站、人数等条件会在服务器上保存{days}天。打开链接的人看到的内容与普通链接相同。",
+    shortLinkReady: "已创建短链接。复制、分享和二维码将使用此链接。",
+    shortLinkFailed: "无法创建短链接。“复制链接”和“二维码”仍可使用。",
     copySummary: "复制结果",
     print: "打印",
   },

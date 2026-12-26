@@ -28,6 +28,9 @@ export const STATIONS_TIMEOUT_MS = 60_000;
 /** 運行情報の待ち時間の上限。サーバー側の上限（8秒）より長くする */
 export const TRAIN_INFORMATION_TIMEOUT_MS = 15_000;
 
+/** 短縮リンクの作成を待つ時間の上限 */
+export const SHARE_LINK_TIMEOUT_MS = 15_000;
+
 /**
  * 失敗の種類。画面に出す文言を選ぶために使う。
  * - server: サーバーが理由を返した（その文言をそのまま見せられる）
@@ -162,6 +165,23 @@ export async function fetchCenterStation(
     },
     signal
   );
+}
+
+/** 検索条件をサーバーに保存し、短縮リンクのIDを受け取る */
+export async function createShareLink(query: string): Promise<string> {
+  const { id } = await requestJson<{ id?: unknown }>(
+    "/api/share",
+    SHARE_LINK_TIMEOUT_MS,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query }),
+    }
+  );
+  if (typeof id !== "string") {
+    throw new ApiRequestError("短縮リンクの形式が正しくありません", 201);
+  }
+  return id;
 }
 
 /** 最新の運行情報を取得する */
