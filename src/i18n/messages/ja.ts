@@ -109,7 +109,15 @@ export const ja = {
     submit: "中心駅を検索する",
     computing: "検索中…",
     stationsError:
-      "駅データを読み込めませんでした。ページを再読み込みしてください。",
+      "駅データを読み込めませんでした。通信状況を確認して、再試行してください。",
+    noMatch: "一致する駅がありません",
+  },
+
+  error: {
+    retry: "再試行",
+    network: "通信できませんでした。インターネット接続を確認して、もう一度お試しください。",
+    timeout: "時間内に応答がありませんでした。通信状況の良い場所で、もう一度お試しください。",
+    badResponse: "処理できませんでした。時間をおいて、もう一度お試しください。",
   },
 
   steps: {
@@ -128,6 +136,10 @@ export const ja = {
     failedTitle: "結果を表示できませんでした",
     navigation: "結果のナビゲーション",
     overview: "おすすめ・地図",
+    navRecommended: "おすすめ",
+    navCompare: "比較",
+    navMap: "地図",
+    navTimes: "所要時間",
     detailsLabel: "できることを見る",
     emptyLine1: "最寄駅を2駅以上入力して",
     emptyLine2: "「検索する」を押してください。",
@@ -181,6 +193,7 @@ export const ja = {
     share: "共有",
     shareTitle: "EkiHub — みんなの中心駅",
     shareText: "集合駅の候補: {name}",
+    shareFailed: "共有できませんでした。「URLをコピー」をお使いください。",
     qr: "QR",
     qrAlt: "この条件を開く共有リンクのQRコード",
     qrPreparing: "QRコードを準備しています…",

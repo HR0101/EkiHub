@@ -5,6 +5,7 @@ import Link from "next/link";
 import { HistoryPanel } from "@/components/HistoryPanel";
 import { LocaleToggle } from "@/components/LocaleToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { useTranslation } from "@/i18n/LocaleProvider";
 import type { HistoryEntry } from "@/hooks/useSearchHistory";
 
@@ -26,11 +27,13 @@ interface ToolbarProps {
 
 export function Toolbar({ history }: ToolbarProps) {
   const { t } = useTranslation();
+  // 言語切替は幅を取るので、スマホでは最後に置いて2段に収める
+  const isMobile = useIsMobile();
 
   return (
     <div className="toolbar" id="toolbar">
       <Link href="/account" className="tool-btn">{t("member.nav")}</Link>
-      <LocaleToggle />
+      {!isMobile && <LocaleToggle />}
       <Link href="/howto" className="tool-btn">
         {t("nav.howto")}
       </Link>
@@ -43,6 +46,7 @@ export function Toolbar({ history }: ToolbarProps) {
           onRemove={history.onRemove}
         />
       )}
+      {isMobile && <LocaleToggle />}
     </div>
   );
 }

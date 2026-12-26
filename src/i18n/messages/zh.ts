@@ -100,7 +100,16 @@ export const zh: Messages = {
     },
     submit: "搜索中心车站",
     computing: "搜索中…",
-    stationsError: "无法载入车站数据，请重新载入页面。",
+    stationsError:
+      "无法载入车站数据。请检查网络连接后重试。",
+    noMatch: "没有匹配的车站",
+  },
+
+  error: {
+    retry: "重试",
+    network: "无法连接。请检查网络连接后重试。",
+    timeout: "服务器未在规定时间内响应。请在网络较好的地方重试。",
+    badResponse: "无法处理。请稍后重试。",
   },
 
   steps: {
@@ -119,6 +128,10 @@ export const zh: Messages = {
     failedTitle: "无法显示结果",
     navigation: "结果导航",
     overview: "推荐车站与地图",
+    navRecommended: "推荐",
+    navCompare: "比较",
+    navMap: "地图",
+    navTimes: "所需时间",
     detailsLabel: "查看功能",
     emptyLine1: "输入两个以上的车站后，",
     emptyLine2: "请点击「搜索」。",
@@ -172,6 +185,7 @@ export const zh: Messages = {
     share: "分享",
     shareTitle: "EkiHub — 大家的中心车站",
     shareText: "推荐的集合车站：{name}",
+    shareFailed: "无法分享。请使用“复制链接”。",
     qr: "二维码",
     qrAlt: "打开相同条件的分享链接二维码",
     qrPreparing: "正在生成二维码…",

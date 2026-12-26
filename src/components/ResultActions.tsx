@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { useCallback, useEffect, useState } from "react";
 
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { buildShareUrl } from "@/lib/shareUrl";
 import { buildSummaryText } from "@/lib/summary";
 import { useTranslation } from "@/i18n/LocaleProvider";
@@ -16,6 +17,16 @@ interface Props {
 
 /** QRコードの一辺（px） */
 const QR_SIZE = 180;
+
+/** 利用者が共有シートを閉じた・すでに開いている場合の例外名。失敗として扱わない */
+const IGNORED_SHARE_ERRORS = ["AbortError", "InvalidStateError"];
+
+/** 知らせる必要のない共有の中断か */
+function isIgnoredShareError(error: unknown): boolean {
+  // DOMException は環境によって Error を継承しないため、名前だけで見分ける
+  const name = (error as { name?: unknown } | null)?.name;
+  return typeof name === "string" && IGNORED_SHARE_ERRORS.includes(name);
+}
 
 /** 結果カード下のアクション列。共有・コピー・印刷をまとめる */
 export function ResultActions({ station }: Props) {
@@ -31,6 +42,10 @@ export function ResultActions({ station }: Props) {
   const [isQrOpen, setIsQrOpen] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [canWebShare, setCanWebShare] = useState(false);
+  const [hasShareFailed, setHasShareFailed] = useState(false);
+  const isMobile = useIsMobile();
+  // スマホでは、LINEなどへそのまま送れる共有シートを主な操作にする
+  const isSharePrimary = isMobile && canWebShare;
 
   // navigator.share はサーバーで参照できないため、マウント後に判定する
   useEffect(() => {
@@ -70,22 +85,37 @@ export function ResultActions({ station }: Props) {
   }, [isQrOpen, currentShareUrl]);
 
   async function handleWebShare() {
+    setHasShareFailed(false);
     try {
       await navigator.share({
         title: t("actions.shareTitle"),
         text: t("actions.shareText", { name: station.name }),
         url: currentShareUrl(),
       });
-    } catch {
-      // 利用者が共有シートを閉じた場合もここに来るため、何も表示しない
+    } catch (error) {
+      if (isIgnoredShareError(error)) return;
+      console.error("共有に失敗しました", error);
+      setHasShareFailed(true);
     }
   }
 
+  const shareButton = canWebShare && (
+    <button
+      type="button"
+      className={`tool-btn ${isSharePrimary ? "result-actions__primary" : ""}`}
+      onClick={() => void handleWebShare()}
+    >
+      {t("actions.share")}
+    </button>
+  );
+
   return (
     <div className="hero-actions result-actions">
+      {isSharePrimary && shareButton}
+
       <button
         type="button"
-        className="tool-btn result-actions__primary"
+        className={`tool-btn ${isSharePrimary ? "" : "result-actions__primary"}`}
         onClick={() => void urlCopy.copy(currentShareUrl())}
       >
         {t(
@@ -97,15 +127,7 @@ export function ResultActions({ station }: Props) {
         )}
       </button>
 
-      {canWebShare && (
-        <button
-          type="button"
-          className="tool-btn"
-          onClick={() => void handleWebShare()}
-        >
-          {t("actions.share")}
-        </button>
-      )}
+      {!isSharePrimary && shareButton}
 
       <details className="disclosure result-actions__more">
         <summary>{t("actions.more")}</summary>
@@ -156,6 +178,12 @@ export function ResultActions({ station }: Props) {
           )}
         </div>
       </details>
+
+      {hasShareFailed && (
+        <p className="result-actions__error" role="alert">
+          {t("actions.shareFailed")}
+        </p>
+      )}
     </div>
   );
 }

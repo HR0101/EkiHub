@@ -17,6 +17,8 @@ interface Props {
   stations: readonly Station[];
   isComputing: boolean;
   errorMessage: string | null;
+  /** 駅一覧を取得できていないときの案内（取り直している間も渡す） */
+  stationsFailure?: { isRetrying: boolean; onRetry: () => void } | null;
   /** 手順ガイドがいま案内している段階（0始まり） */
   currentStep: number;
   onSubmit: () => void;
@@ -49,6 +51,7 @@ export function StationForm({
   stations,
   isComputing,
   errorMessage,
+  stationsFailure = null,
   currentStep,
   onSubmit,
 }: Props) {
@@ -68,7 +71,8 @@ export function StationForm({
     () => selectFilledOrigins(rows).origins.length,
     [rows],
   );
-  const canSubmit = filledCount >= MIN_INPUT_ROWS && !isComputing;
+  const canSubmit =
+    filledCount >= MIN_INPUT_ROWS && !isComputing && !stationsFailure;
 
   return (
     <section className="panel" aria-label={t("form.panelTitle")}>
@@ -87,6 +91,19 @@ export function StationForm({
           if (canSubmit) onSubmit();
         }}
       >
+        {stationsFailure && (
+          <div className="form__notice">
+            <p role="alert">{t("form.stationsError")}</p>
+            <button
+              type="button"
+              className="tool-btn"
+              onClick={stationsFailure.onRetry}
+            >
+              {t(stationsFailure.isRetrying ? "member.loading" : "error.retry")}
+            </button>
+          </div>
+        )}
+
         <div className="input-labels" aria-hidden="true">
           <span>{t("form.stationLabel")}</span>
           <span>{t("form.peopleLabel")}</span>
