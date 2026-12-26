@@ -2,7 +2,7 @@ name: Deploy to Oracle Cloud
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, Test]
   push:
     branches: [main, Test]
     paths-ignore:
@@ -29,6 +29,11 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: node scripts/testRouting.js
+      # 本番で使う依存に、深刻度が high 以上の既知の脆弱性があれば止める。
+      # 新しい脆弱性の公表でデプロイが止まらないよう、PR でだけ調べる。
+      - name: Audit production dependencies
+        if: github.event_name == 'pull_request'
+        run: npm audit --omit=dev --audit-level=high
 
   verify-build:
     needs: test
