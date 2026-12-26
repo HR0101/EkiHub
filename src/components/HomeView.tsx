@@ -268,10 +268,14 @@ export function HomeView({ page = "input" }: { page?: "input" | "results" }) {
       window.matchMedia("(max-width: 899px)").matches
     ) {
       const query = useEkiHubStore.getState().resultQuery;
+      // 画面の内容は手元にあるので、URLだけを書き換える。
+      // router.replace だと切り替えるたびにサーバーへ取りに行き、
+      // 電波が切れると画面ごと読み込み直しになる。
       if (query)
-        router.replace(
+        window.history.replaceState(
+          null,
+          "",
           `/results?${query}&station=${encodeURIComponent(name)}`,
-          { scroll: false },
         );
     }
     requestAnimationFrame(() => revealOnMobile(overviewRef.current));

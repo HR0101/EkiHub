@@ -188,7 +188,7 @@ export const en: Messages = {
     copyFailed: "Could not copy",
     share: "Share",
     shareTitle: "EkiHub — the midpoint station",
-    shareText: "Suggested meeting station: {name}",
+    shareText: "Suggested meeting station: {name} (avg. {minutes} min, estimated) | EkiHub",
     shareFailed: "Could not share. Use “Copy URL” instead.",
     qr: "QR",
     qrAlt: "QR code for the shareable link",
