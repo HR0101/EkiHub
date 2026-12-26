@@ -175,6 +175,10 @@ export function StationInputRow({ row, index, stations }: Props) {
             // 選択済みの欄に戻っただけなら候補は開かない
             if (!isExactStationName(stations, event.currentTarget.value)) setIsOpen(true);
           }}
+          onBlur={() => {
+            // 「該当なし」は次の欄に重なるので、離れたら消す（候補一覧は従来どおり残す）
+            if (hasNoMatch) closeSuggestions();
+          }}
           onKeyDown={handleKeyDown}
         />
 

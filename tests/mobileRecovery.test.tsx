@@ -130,6 +130,14 @@ describe("通信に失敗したときの復帰", () => {
     expect(sheet.queryByRole("button", { name: "再試行" })).toBeNull();
     expect(sheet.getByRole("button", { name: "条件を変更" })).toBeDefined();
   });
+
+  it("混雑で中継サーバーに断られたときは、再試行を出す", async () => {
+    window.history.replaceState({}, "", "/results?o=新宿,横浜&people=1,1&mode=A&w=60&fw=0");
+    respondCenter = async () => new Response("<html>Too Many Requests</html>", { status: 429 });
+    const { container } = mount("results");
+    const sheet = within(container.querySelector(".result-sheet") as HTMLElement);
+    expect(await sheet.findByRole("button", { name: "再試行" })).toBeDefined();
+  });
 });
 
 describe("駅の入力", () => {
@@ -143,6 +151,11 @@ describe("駅の入力", () => {
     fireEvent.compositionEnd(input);
     expect(screen.getByText("一致する駅がありません").getAttribute("role")).toBe("status");
     fireEvent.change(input, { target: { value: "しんじゅく" } });
+    expect(screen.queryByText("一致する駅がありません")).toBeNull();
+    // 次の欄へ移ったら、重なって隠さないように消す
+    fireEvent.change(input, { target: { value: "zzz" } });
+    expect(screen.getByText("一致する駅がありません")).toBeDefined();
+    fireEvent.blur(input);
     expect(screen.queryByText("一致する駅がありません")).toBeNull();
   });
 });

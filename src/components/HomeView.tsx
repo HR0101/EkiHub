@@ -59,10 +59,15 @@ function describeFailure(error: Error, t: (key: MessageKey) => string): string {
   return t(FAILURE_MESSAGE_KEYS[error.kind]);
 }
 
-/** 同じ条件で再試行する意味があるか（駅名の誤りなどは条件を直すしかない） */
+/**
+ * 同じ条件で再試行する意味があるか。
+ * 駅名の誤りなど、サーバーが理由を示した4xxは条件を直すしかない
+ * （中継サーバーが返す429などのHTMLは、時間をおけば通るので含めない）。
+ */
 function isRetryable(error: Error): boolean {
   return !(
     error instanceof ApiRequestError &&
+    error.kind === "server" &&
     error.status >= 400 &&
     error.status < 500
   );
