@@ -222,7 +222,7 @@ export const en: Messages = {
     },
     openMap: "Search Google Maps",
     mapHint:
-      "Find places near {station} Station on Google Maps. Select a category to narrow your search.",
+      "Find places near {station} Station on Google Maps. Select a category to open Google Maps.",
     mapQuery: "{category} near {station} Station",
   },
 

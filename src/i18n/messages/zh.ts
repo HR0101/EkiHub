@@ -218,7 +218,7 @@ export const zh: Messages = {
     },
     openMap: "在Google地图中搜索",
     mapHint:
-      "在Google地图中寻找{station}站附近的地点。选择类别可缩小搜索范围。",
+      "在Google地图中寻找{station}站附近的地点。选择类别即可打开Google地图。",
     mapQuery: "{station}站 附近 {category}",
   },
 

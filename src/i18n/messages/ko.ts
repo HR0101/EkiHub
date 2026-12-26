@@ -221,7 +221,7 @@ export const ko: Messages = {
     },
     openMap: "Google 지도에서 검색",
     mapHint:
-      "Google 지도에서 {station}역 근처 장소를 찾을 수 있습니다. 카테고리를 선택하면 검색 범위를 좁힐 수 있습니다.",
+      "Google 지도에서 {station}역 근처 장소를 찾을 수 있습니다. 카테고리를 선택하면 Google 지도가 열립니다.",
     mapQuery: "{station}역 근처 {category}",
   },
 

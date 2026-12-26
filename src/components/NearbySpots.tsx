@@ -1,7 +1,5 @@
 "use client";
 
-import { useState } from "react";
-
 import { useTranslation } from "@/i18n/LocaleProvider";
 import type { RankingEntry, SpotCategory } from "@/types/ekihub";
 
@@ -20,10 +18,30 @@ const CATEGORIES: SpotCategory[] = [
   "park",
 ];
 
+const MAP_SEARCH_URL = "https://www.google.com/maps/search/?api=1&query=";
+
+/** 同名駅を区別するための「日吉(神奈川)」の形 */
+const QUALIFIED_NAME_PATTERN = /^(.+)\((.+)\)$/;
+
+/**
+ * 地図で探しやすい駅名にする。
+ * 「日吉(神奈川)駅」という駅は無いので、「神奈川 日吉」に直す。
+ */
+function toSearchName(stationName: string): string {
+  return stationName.replace(QUALIFIED_NAME_PATTERN, "$2 $1");
+}
+
 /** 集合駅の周辺で集まれる場所を探す */
 export function NearbySpots({ station }: Props) {
   const { t } = useTranslation();
-  const [category, setCategory] = useState<SpotCategory | null>(null);
+
+  function mapUrl(category: string): string {
+    const query = t("spots.mapQuery", {
+      station: toSearchName(station.name),
+      category,
+    }).trim();
+    return MAP_SEARCH_URL + encodeURIComponent(query);
+  }
 
   return (
     <details className="disclosure nearby-spots">
@@ -36,22 +54,22 @@ export function NearbySpots({ station }: Props) {
         </p>
         <div className="spot-controls">
           {CATEGORIES.map((option) => (
-            <button
+            <a
               key={option}
-              type="button"
-              className={`tool-btn ${category === option ? "is-active" : ""}`}
-              aria-pressed={category === option}
-              onClick={() => setCategory(option)}
+              className="tool-btn"
+              href={mapUrl(t(`spots.categories.${option}`))}
+              target="_blank"
+              rel="noopener noreferrer"
             >
               {t(`spots.categories.${option}`)}
-            </button>
+            </a>
           ))}
         </div>
 
         <div className="spot-controls spot-controls--map">
           <a
             className="tool-btn"
-            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(t("spots.mapQuery", { station: station.name, category: category ? t(`spots.categories.${category}`) : "" }).trim())}`}
+            href={mapUrl("")}
             target="_blank"
             rel="noopener noreferrer"
           >
