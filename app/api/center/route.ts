@@ -39,7 +39,7 @@ function normalizePeople(value: unknown): number {
 /**
  * 入力中の先行準備。POST と同じモジュールでグラフのキャッシュを温める。
  * グラフのキャッシュは駅配列と路線データの組ごとなので、POST（computeCenterStation）と
- * 同じ路線データを渡す。渡さないと快速の辺が無い別のグラフができ、先行準備が無駄になる。
+ * 同じ路線データを渡す。渡さないと近接グラフという別のグラフができ、先行準備が無駄になる。
  */
 export async function GET(): Promise<Response> {
   try {
