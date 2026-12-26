@@ -208,6 +208,7 @@ EkiHub/
 │   ├── station-kana-overrides.json # 駅名の読みの手動補正
 │   └── meetingPoints.json     # 待ち合わせスポット（未収集のため空）
 ├── tests/                     # Vitest のテスト（npm test）
+│   └── e2e/                   # スマートフォン幅のブラウザテスト（npm run build と npm run bundle の後に npm run test:e2e．Chrome が必要）
 ├── scripts/
 │   ├── buildStationMaster.js  # station_database から駅マスタ・読み替え表・路線の駅の並びを生成
 │   ├── fetchKantoStations.js  # 以前の駅データ（OSM）の取得．現在の駅マスタには使わない

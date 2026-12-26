@@ -56,3 +56,7 @@ var/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+
+# Playwright の実行結果
+test-results/
+playwright-report/

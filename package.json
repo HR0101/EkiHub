@@ -17,6 +17,7 @@
     "check": "npm run typecheck && npm run lint && npm run test",
     "setup:members": "node scripts/setupMemberAuth.mjs",
     "backup:members": "node --env-file-if-exists=.env.local scripts/backupMembers.mjs",
+    "test:e2e": "playwright test",
     "smoke:members": "node scripts/smokeMemberFlow.mjs",
     "bundle": "node scripts/assembleBundle.mjs"
   },
@@ -37,7 +38,9 @@
     "zustand": "^5.0.14"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/eslintrc": "^3.3.6",
+    "@playwright/test": "^1.66.1",
     "@testing-library/jest-dom": "^7.0.0",
     "@testing-library/react": "^16.3.2",
     "@types/better-sqlite3": "^9.6.0",
