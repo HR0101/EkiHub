@@ -173,6 +173,17 @@ export const ja = {
     transfer: "乗換{count}回",
   },
 
+  departure: {
+    title: "集合時刻から出発時刻を計算",
+    meetingTime: "集合する日時（日本時間）",
+    buffer: "余裕をみる時間",
+    leaveAt: "{time} 発",
+    eventTitle: "集合: {station}",
+    addToCalendar: "カレンダーに追加",
+    failed: "予定ファイルを作成できませんでした。",
+    note: "最寄駅を出発する時刻の目安です。所要時間は推定で、駅までの移動や実際の発車時刻は含みません。乗換案内で列車を確認してください。",
+  },
+
   ranking: {
     comparisonTitle: "候補駅の比較",
     rank: "順位",

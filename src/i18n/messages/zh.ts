@@ -165,6 +165,17 @@ export const zh: Messages = {
     transfer: "换乘 {count} 次",
   },
 
+  departure: {
+    title: "根据集合时间计算出发时间",
+    meetingTime: "集合日期和时间（日本时间）",
+    buffer: "预留时间",
+    leaveAt: "{time} 出发",
+    eventTitle: "集合：{station}",
+    addToCalendar: "添加到日历",
+    failed: "无法创建日程文件。",
+    note: "这是从最近车站出发的大致时间。所需时间为估算值，不含前往车站的时间和实际发车时刻。请通过换乘查询确认列车。",
+  },
+
   ranking: {
     comparisonTitle: "候选车站比较",
     rank: "排名",
