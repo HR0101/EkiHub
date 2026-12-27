@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 
 import { HomeView } from "@/components/HomeView";
 import { Footer } from "@/components/PageChrome";
@@ -22,7 +23,7 @@ export async function generateMetadata({
     const first = Array.isArray(value) ? value[0] : value;
     if (first !== undefined) query.set(key, first);
   }
-  return buildResultsMetadata(await loadSharePreview(query.toString()));
+  return buildResultsMetadata(await loadSharePreview(query.toString(), await headers()));
 }
 
 export default function ResultsPage() {

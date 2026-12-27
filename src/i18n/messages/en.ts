@@ -117,6 +117,7 @@ export const en: Messages = {
     network: "Could not connect. Check your internet connection and try again.",
     timeout: "The server took too long to respond. Try again with a better connection.",
     badResponse: "Something went wrong. Please try again in a little while.",
+    busy: "Too many searches right now. Please wait about a minute and try again.",
   },
 
   steps: {

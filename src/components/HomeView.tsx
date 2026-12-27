@@ -52,9 +52,13 @@ const FAILURE_MESSAGE_KEYS: Record<
   badResponse: "error.badResponse",
 };
 
+/** 検索が多すぎるときのHTTPステータス。時間をおけば通る */
+const TOO_MANY_REQUESTS = 429;
+
 /** 失敗の理由。想定外の例外の英語メッセージは利用者へ見せない */
 function describeFailure(error: Error, t: (key: MessageKey) => string): string {
   if (!(error instanceof ApiRequestError)) return t("error.badResponse");
+  if (error.status === TOO_MANY_REQUESTS) return t("error.busy");
   // 駅名の誤りなど、サーバーが決めた文言はそのまま出す
   if (error.kind === "server") return error.message;
   return t(FAILURE_MESSAGE_KEYS[error.kind]);
@@ -63,12 +67,13 @@ function describeFailure(error: Error, t: (key: MessageKey) => string): string {
 /**
  * 同じ条件で再試行する意味があるか。
  * 駅名の誤りなど、サーバーが理由を示した4xxは条件を直すしかない
- * （中継サーバーが返す429などのHTMLは、時間をおけば通るので含めない）。
+ * （429や、中継サーバーが返すHTMLのエラーは、時間をおけば通るので含めない）。
  */
 function isRetryable(error: Error): boolean {
   return !(
     error instanceof ApiRequestError &&
     error.kind === "server" &&
+    error.status !== TOO_MANY_REQUESTS &&
     error.status >= 400 &&
     error.status < 500
   );

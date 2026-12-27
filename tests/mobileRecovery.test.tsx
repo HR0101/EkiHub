@@ -85,6 +85,18 @@ afterEach(() => {
 });
 
 describe("通信に失敗したときの復帰", () => {
+  it("検索が多すぎて断られたら、画面の言語で案内してやり直せる", async () => {
+    window.history.replaceState({}, "", "/results?o=新宿,横浜&people=1,1&mode=A&w=60&fw=0");
+    respondCenter = async () => Response.json({ error: "サーバーの文言" }, { status: 429 });
+    const { container } = mount("results");
+    const sheet = within(container.querySelector(".result-sheet") as HTMLElement);
+    expect(await sheet.findByText(/検索が混み合っています/)).toBeDefined();
+    expect(screen.queryByText("サーバーの文言")).toBeNull();
+    respondCenter = okCenter;
+    fireEvent.click(sheet.getByRole("button", { name: "再試行" }));
+    await waitFor(() => expect(container.querySelector(".result-card__name")?.textContent).toBe("品川"));
+  });
+
   it("オフラインでも検索中のまま止まらず、理由を示してやり直せる", async () => {
     mount();
     await waitFor(() => expect(submitButton().disabled).toBe(false));

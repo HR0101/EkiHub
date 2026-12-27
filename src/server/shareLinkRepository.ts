@@ -1,10 +1,10 @@
 import Database from "better-sqlite3";
 import { randomBytes } from "node:crypto";
 import { chmodSync, mkdirSync } from "node:fs";
-import { isIP } from "node:net";
 import { dirname, resolve } from "node:path";
 
 import { SHARE_LINK_DAYS } from "@/lib/shareLink";
+import { clientKey, createUsageLimiter } from "@/server/centerSearch";
 import { MemberApiError } from "@/server/memberApi";
 
 const MINUTE_MS = 60 * 1000;
@@ -29,68 +29,25 @@ export const MAX_LINKS_PER_MINUTE = 20;
 export const MAX_CLIENT_LINKS_PER_DAY = 30;
 export const MAX_CLIENT_LINKS_PER_MINUTE = 5;
 
-/** 覚えておく接続元の数の上限（メモリを使い切らないため） */
-const MAX_TRACKED_CLIENTS = 10_000;
-
 const busyError = () =>
   new MemberApiError(
     "短縮リンクの作成が混み合っています。時間をおいて試してください。",
     429,
   );
 
-/**
- * 接続元を区別するキー。わからないときは null（全体の上限だけで守る）。
- * Cloudflare が付け直す CF-Connecting-IP だけを使う。X-Forwarded-For の先頭は
- * 利用者が自由に書けるので使わない。
- */
-export function shareLinkClientKey(request: Request): string | null {
-  const ip = request.headers.get("CF-Connecting-IP") ?? "";
-  if (isIP(ip) === 4) return ip;
-  if (isIP(ip) !== 6 || ip.includes("%")) return null;
-
-  // URL に通すと、同じアドレスの書き方の違いがそろう
-  const address = new URL(`http://[${ip}]`).hostname.slice(1, -1);
-  if (address.startsWith("::ffff:")) return address;
-  // IPv6 は1契約で大量のアドレスを使えるので、回線単位（/64）でまとめる
-  const [head, tail] = address.split("::");
-  const left = head ? head.split(":") : [];
-  const right = tail ? tail.split(":") : [];
-  const zeros = Array<string>(8 - left.length - right.length).fill("0");
-  return [...left, ...zeros, ...right].slice(0, 4).join(":");
-}
-
-/**
- * 接続元ごとの回数制限。IPアドレスをデータベースやバックアップに残さないよう、
- * メモリにだけ持つ（本番は1プロセスで動く。再起動すると数え直しになる）。
- */
+/** 接続元ごとの回数制限 */
 export function createShareLinkLimiter(now: () => number = Date.now) {
-  // 最後に使った順に並ぶ。先頭ほど古い
-  const usedAt = new Map<string, number[]>();
-
-  function forgetOldClients(time: number) {
-    for (const [client, times] of usedAt) {
-      const expired = !times.some((used) => used > time - DAY_MS);
-      if (!expired && usedAt.size < MAX_TRACKED_CLIENTS) return;
-      usedAt.delete(client);
-    }
-  }
-
+  const limiter = createUsageLimiter(
+    [
+      { windowMs: MINUTE_MS, max: MAX_CLIENT_LINKS_PER_MINUTE },
+      { windowMs: DAY_MS, max: MAX_CLIENT_LINKS_PER_DAY },
+    ],
+    now,
+  );
   return {
     /** 1回分を数える。上限を超えていたら例外を投げる */
     consume(client: string): void {
-      const time = now();
-      forgetOldClients(time);
-      const times = (usedAt.get(client) ?? []).filter(
-        (used) => used > time - DAY_MS,
-      );
-      const lastMinute = times.filter((used) => used > time - MINUTE_MS);
-      if (
-        times.length >= MAX_CLIENT_LINKS_PER_DAY ||
-        lastMinute.length >= MAX_CLIENT_LINKS_PER_MINUTE
-      )
-        throw busyError();
-      usedAt.delete(client);
-      usedAt.set(client, [...times, time]);
+      if (!limiter.consume(client)) throw busyError();
     },
   };
 }
@@ -98,7 +55,7 @@ export function createShareLinkLimiter(now: () => number = Date.now) {
 const limiter = createShareLinkLimiter();
 /** 接続元ごとの上限を確かめる。同じ条件での作り直しも1回と数える */
 export function limitShareLinkClient(request: Request): void {
-  const client = shareLinkClientKey(request);
+  const client = clientKey(request.headers);
   if (client) limiter.consume(client);
 }
 
