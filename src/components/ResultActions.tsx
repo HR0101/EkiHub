@@ -1,11 +1,13 @@
 "use client";
 
 import QRCode from "qrcode";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { buildShareUrl } from "@/lib/shareUrl";
+import { useShortLink } from "@/hooks/useShortLink";
+import { SHARE_LINK_DAYS } from "@/lib/shareLink";
+import { buildShareQuery } from "@/lib/shareUrl";
 import { buildSummaryText } from "@/lib/summary";
 import { useTranslation } from "@/i18n/LocaleProvider";
 import { useEkiHubStore } from "@/stores/useEkiHubStore";
@@ -54,18 +56,28 @@ export function ResultActions({ station }: Props) {
     setCanWebShare(typeof navigator.share === "function");
   }, []);
 
-  const currentShareUrl = useCallback((): string => {
-    if (resultQuery)
-      return `${window.location.origin}/results?${resultQuery}&station=${encodeURIComponent(station.name)}`;
-    return buildShareUrl({
-      origins: rows
-        .filter((row) => row.name.trim().length > 0)
-        .map((row) => ({ name: row.name.trim(), people: row.people })),
-      mode,
-      fairnessWeight,
-      fareWeight,
-    });
+  const shareQuery = useMemo((): string => {
+    const conditions =
+      resultQuery ??
+      buildShareQuery({
+        origins: rows
+          .filter((row) => row.name.trim().length > 0)
+          .map((row) => ({ name: row.name.trim(), people: row.people })),
+        mode,
+        fairnessWeight,
+        fareWeight,
+      });
+    return `${conditions}&station=${encodeURIComponent(station.name)}`;
   }, [resultQuery, station.name, rows, mode, fairnessWeight, fareWeight]);
+
+  const shortLink = useShortLink(shareQuery);
+
+  // 短縮リンクを作ってあれば、コピー・共有・QRのすべてでそれを使う
+  const currentShareUrl = useCallback(
+    (): string =>
+      shortLink.url ?? `${window.location.origin}/results?${shareQuery}`,
+    [shortLink.url, shareQuery],
+  );
 
   // QRは開いた時にだけ作る（閉じている間は生成コストを払わない）
   useEffect(() => {
@@ -147,6 +159,20 @@ export function ResultActions({ station }: Props) {
           <button
             type="button"
             className="tool-btn"
+            disabled={shortLink.status === "creating"}
+            aria-describedby="short-link-note"
+            onClick={() => void shortLink.create()}
+          >
+            {t(
+              shortLink.status === "creating"
+                ? "actions.shortLinkCreating"
+                : "actions.shortLink",
+            )}
+          </button>
+
+          <button
+            type="button"
+            className="tool-btn"
             onClick={() => void summaryCopy.copy(buildSummaryText(station))}
           >
             {t(
@@ -161,6 +187,24 @@ export function ResultActions({ station }: Props) {
           <button type="button" className="tool-btn" onClick={() => window.print()}>
             {t("actions.print")}
           </button>
+
+          <p id="short-link-note" className="result-actions__note">
+            {t("actions.shortLinkNote", { days: SHARE_LINK_DAYS })}
+          </p>
+          <div className="result-actions__short-link" role="status">
+            {shortLink.url && (
+              <p>
+                {t("actions.shortLinkReady")}
+                <br />
+                <strong>{shortLink.url}</strong>
+              </p>
+            )}
+            {shortLink.status === "failed" && (
+              <p className="result-actions__error">
+                {t("actions.shortLinkFailed")}
+              </p>
+            )}
+          </div>
 
           {isQrOpen && (
             <div className="qr-panel">

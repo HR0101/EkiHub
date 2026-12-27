@@ -60,6 +60,9 @@ export const en: Messages = {
   notFound: {
     title: "Page not found",
     description: "The page may have moved or been removed. Return home to search for a meeting station.",
+    linkTitle: "This link does not work",
+    linkDescription:
+      "It may have expired, or the URL may be incorrect. Short links last {days} days. Ask the sender for a new link, or search from the home page.",
   },
 
   nav: {
@@ -205,6 +208,14 @@ export const en: Messages = {
     qrAlt: "QR code for the shareable link",
     qrPreparing: "Preparing the QR code…",
     qrNote: "Scan with a phone to open the same conditions.",
+    shortLink: "Create short link",
+    shortLinkCreating: "Creating short link…",
+    shortLinkNote:
+      "Creating a short link stores your conditions (stations and number of people) on our server for {days} days. Anyone who opens it sees the same details as with the regular URL.",
+    shortLinkReady:
+      "Short link created. Copy, Share and QR now use this link.",
+    shortLinkFailed:
+      "Could not create a short link. “Copy URL” and “QR” still work.",
     copySummary: "Copy result",
     print: "Print",
   },

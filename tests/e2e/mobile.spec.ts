@@ -101,6 +101,54 @@ test("駅を入れて検索し、候補を比べて共有できる", async ({ pa
   await expect(stationName(page)).toHaveText(picked);
 });
 
+test("短縮リンクを作ると共有に使われ、駅を変えると使われない", async ({ page }) => {
+  await page.addInitScript(() => {
+    const shared: ShareData[] = [];
+    Object.assign(window, { shared });
+    navigator.share = async (data) => void shared.push(data ?? {});
+  });
+  const share = async () => {
+    await page.getByRole("button", { name: "共有", exact: true }).tap();
+    return page.evaluate(
+      () => (window as unknown as { shared: ShareData[] }).shared.at(-1)!.url!,
+    );
+  };
+  await page.goto(RESULTS_PATH);
+  const first = await stationName(page).innerText();
+  await page.locator(".result-actions__more > summary").tap();
+  await page.getByRole("button", { name: "短縮リンクを作る" }).tap();
+  await expect(page.getByText("短縮リンクを作りました")).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expectNoOverflow(page);
+  const shortUrl = await share();
+  expect(new URL(shortUrl).pathname).toMatch(/^\/s\/[\w-]{12}$/);
+
+  await page.locator(".ranking-mobile__row").nth(1).tap();
+  await expect(stationName(page)).not.toHaveText(first);
+  expect(new URL(await share()).pathname).toBe("/results");
+
+  await page.goto(shortUrl);
+  await expect(page).toHaveURL(/\/results\?o=/);
+  await expect(stationName(page)).toHaveText(first);
+});
+
+test("短縮リンクを作れなくても、長いURLで共有できる", async ({ page }) => {
+  await page.route("**/api/share", (route) => route.fulfill({ status: 503, body: "" }));
+  await page.goto(RESULTS_PATH);
+  await page.locator(".result-actions__more > summary").tap();
+  await page.getByRole("button", { name: "短縮リンクを作る" }).tap();
+  await expect(page.getByText("短縮リンクを作れませんでした")).toBeVisible();
+  await expect(page.getByRole("button", { name: "短縮リンクを作る" })).toBeEnabled();
+});
+
+test("使えない短縮リンクは、理由と次の操作を示す", async ({ page }) => {
+  const response = await page.goto("/s/expired00000");
+  expect(response!.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "このリンクは使えません" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "← ホームに戻る" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-design", "violet");
+});
+
 test("オフラインなら理由を示し、つながったら検索できる", async ({ page, context }) => {
   await fillStations(page);
   await context.setOffline(true);

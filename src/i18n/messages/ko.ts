@@ -59,6 +59,9 @@ export const ko: Messages = {
   notFound: {
     title: "페이지를 찾을 수 없습니다",
     description: "페이지가 이동되었거나 삭제되었을 수 있습니다. 홈에서 모일 역을 검색하세요.",
+    linkTitle: "이 링크는 사용할 수 없습니다",
+    linkDescription:
+      "기한이 지났거나 URL이 올바르지 않을 수 있습니다(짧은 링크의 유효 기간은 {days}일입니다). 공유한 사람에게 새 링크를 요청하거나 홈에서 검색해 주세요.",
   },
 
   nav: {
@@ -204,6 +207,13 @@ export const ko: Messages = {
     qrAlt: "같은 조건으로 여는 공유 링크 QR 코드",
     qrPreparing: "QR 코드를 준비하고 있습니다…",
     qrNote: "휴대폰으로 읽으면 같은 조건으로 열립니다.",
+    shortLink: "짧은 링크 만들기",
+    shortLinkCreating: "짧은 링크를 만드는 중…",
+    shortLinkNote:
+      "짧은 링크를 만들면 역 이름과 인원 등의 조건이 서버에 {days}일 동안 저장됩니다. 링크를 연 사람은 기존 공유 URL과 같은 내용을 볼 수 있습니다.",
+    shortLinkReady: "짧은 링크를 만들었습니다. 복사, 공유, QR에 이 링크를 사용합니다.",
+    shortLinkFailed:
+      "짧은 링크를 만들 수 없습니다. “URL 복사”와 “QR”은 그대로 사용할 수 있습니다.",
     copySummary: "결과 복사",
     print: "인쇄",
   },

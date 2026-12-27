@@ -1,3 +1,5 @@
+import { resolve } from "node:path";
+
 import { defineConfig, devices } from "@playwright/test";
 
 /**
@@ -37,6 +39,8 @@ export default defineConfig({
       // 手元の設定があっても、外部のAPIには接続しない
       ODPT_TOKEN: "",
       ROUTING_PROVIDER: "",
+      // 短縮リンクの保存先。test-results は実行のたびに空になる
+      MEMBER_DATABASE_PATH: resolve("test-results/members.sqlite"),
     },
   },
 });

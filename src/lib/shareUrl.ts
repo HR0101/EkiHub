@@ -41,16 +41,6 @@ export function buildShareQuery(input: {
   return params.toString();
 }
 
-/** 共有リンクの絶対URLを作る（ブラウザでのみ呼ぶ） */
-export function buildShareUrl(input: {
-  origins: { name: string; people: number }[];
-  mode: Mode;
-  fairnessWeight: number;
-  fareWeight: number;
-}): string {
-  return `${window.location.origin}${window.location.pathname}?${buildShareQuery(input)}`;
-}
-
 /** URL のクエリから条件を読み取る。駅が2つ未満なら復元しない */
 export function parseShareParams(search: string): ShareParams | null {
   const params = new URLSearchParams(search);
