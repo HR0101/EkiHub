@@ -226,7 +226,7 @@ export const ja = {
     },
     openMap: "Googleマップで探す",
     mapHint:
-      "{station}駅の近くのお店や公園をGoogleマップで探せます。カテゴリを選ぶと検索を絞れます。",
+      "{station}駅の近くのお店や公園をGoogleマップで探せます。カテゴリを選ぶと、Googleマップが開きます。",
     mapQuery: "{station}駅 周辺 {category}",
   },
 

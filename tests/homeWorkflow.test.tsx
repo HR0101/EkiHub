@@ -288,7 +288,8 @@ describe("responsive search workflow", () => {
     act(() => {
       spots.open = true;
     });
-    expect(within(spots).getAllByRole("button").length).toBe(7);
+    // 7つのカテゴリと、絞り込まずに探すリンク
+    expect(within(spots).getAllByRole("link").length).toBe(8);
     expect(
       within(spots).getByRole("link", { name: "Googleマップで探す" }),
     ).toBeDefined();
