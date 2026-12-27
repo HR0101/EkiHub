@@ -49,6 +49,8 @@ jobs:
       - run: npm run build
       - run: npm run bundle
       - run: npm run smoke:members
+      # 実行環境に入っている Chrome で、スマホ幅の主要な流れを確かめる
+      - run: npm run test:e2e
 
   deploy:
     needs: test
