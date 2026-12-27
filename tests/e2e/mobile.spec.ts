@@ -157,6 +157,45 @@ test("共有リンクのプレビューに最寄駅を出さない", async ({ re
   expect(head).not.toContain("横浜");
 });
 
+test("オフラインで開くと案内を出し、つながると元のページを開く", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect
+    .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)))
+    .toBe(true);
+
+  await context.setOffline(true);
+  await page.goto(RESULTS_PATH);
+  await expect(page.getByRole("heading", { name: "オフラインです" })).toBeVisible();
+  await context.setOffline(false);
+  await expect(stationName(page)).toBeVisible();
+
+  // 端末に残すのは案内ページだけで、検索結果などは残さない
+  const saved = await page.evaluate(async () => {
+    const urls: string[] = [];
+    for (const name of await caches.keys()) {
+      const requests = await (await caches.open(name)).keys();
+      urls.push(...requests.map((request) => new URL(request.url).pathname));
+    }
+    return urls;
+  });
+  expect(saved).toEqual(["/offline.html"]);
+});
+
+test("ホーム画面に追加するための情報がそろっている", async ({ page, request }) => {
+  await page.goto("/");
+  const href = await page.locator('link[rel="manifest"]').getAttribute("href");
+  const manifest = await (await request.get(href!)).json();
+  expect(manifest).toMatchObject({ start_url: "/", display: "standalone" });
+  for (const icon of manifest.icons) {
+    const response = await request.get(icon.src);
+    expect(response.headers()["content-type"]).toBe("image/png");
+  }
+});
+
 for (const locale of ["ja", "en", "zh", "ko"]) {
   test(`幅320pxで横にはみ出さない（${locale}）`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>オフラインです | EkiHub</title>
+    <style>
+      body {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 24px;
+        box-sizing: border-box;
+        background: #ece9f5;
+        color: #29223a;
+        font-family: system-ui, sans-serif;
+        line-height: 1.8;
+      }
+      main {
+        max-width: 420px;
+        padding: 28px 24px;
+        border: 2px solid #29223a;
+        border-radius: 12px;
+        background: #fff;
+      }
+      h1 {
+        margin: 0 0 12px;
+        font-size: 1.5rem;
+      }
+      button {
+        min-height: 48px;
+        margin-top: 12px;
+        padding: 8px 24px;
+        border: 2px solid #29223a;
+        border-radius: 7px;
+        background: #7350b5;
+        color: #fff;
+        font: inherit;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="title">オフラインです</h1>
+      <p id="lead">
+        インターネットに接続すると、駅の検索や結果の表示ができます。古い結果を表示しないよう、検索結果は端末に保存していません。
+      </p>
+      <button id="retry" type="button">再試行</button>
+    </main>
+    <script>
+      // この1枚だけで動くよう、文言もここに持つ（src/i18n とは別）
+      const messages = {
+        en: ["You are offline", "Connect to the internet to search for stations and view results. Results are not saved on this device, so outdated ones are never shown.", "Try again"],
+        zh: ["当前处于离线状态", "连接网络后即可搜索车站和查看结果。为避免显示过时的结果，搜索结果不会保存在设备上。", "重试"],
+        ko: ["오프라인 상태입니다", "인터넷에 연결하면 역을 검색하고 결과를 볼 수 있습니다. 오래된 결과를 표시하지 않도록 검색 결과는 기기에 저장하지 않습니다.", "다시 시도"],
+      };
+      let locale = null;
+      try {
+        locale = localStorage.getItem("ekihub-locale");
+      } catch {
+        // 保存領域を使えない設定なら日本語のまま出す
+      }
+      if (Object.hasOwn(messages, locale)) {
+        const [title, lead, retry] = messages[locale];
+        document.documentElement.lang = locale;
+        document.title = `${title} | EkiHub`;
+        document.getElementById("title").textContent = title;
+        document.getElementById("lead").textContent = lead;
+        document.getElementById("retry").textContent = retry;
+      }
+      document.getElementById("retry").addEventListener("click", () => location.reload());
+      // つながったら、開こうとしていたページを自動で開く
+      window.addEventListener("online", () => location.reload());
+    </script>
+  </body>
+</html>
