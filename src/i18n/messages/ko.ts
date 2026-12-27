@@ -168,6 +168,17 @@ export const ko: Messages = {
     transfer: "환승 {count}회",
   },
 
+  departure: {
+    title: "모이는 시간으로 출발 시간 계산",
+    meetingTime: "모이는 날짜와 시간(일본 시간)",
+    buffer: "여유 시간",
+    leaveAt: "{time} 출발",
+    eventTitle: "모임: {station}",
+    addToCalendar: "캘린더에 추가",
+    failed: "일정 파일을 만들 수 없습니다.",
+    note: "가장 가까운 역에서 출발하는 대략적인 시간입니다. 소요 시간은 추정값이며 역까지의 이동과 실제 열차 시각은 포함하지 않습니다. 환승 안내에서 열차를 확인해 주세요.",
+  },
+
   ranking: {
     comparisonTitle: "후보역 비교",
     rank: "순위",

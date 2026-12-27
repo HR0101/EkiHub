@@ -9,6 +9,7 @@ import { restoreMemberGroup } from "@/lib/restoreMemberGroup";
 import { LoadingOverlay } from "@/components/LoadingOverlay";
 import { MeetingPoints } from "@/components/MeetingPoints";
 import { NearbySpots } from "@/components/NearbySpots";
+import { DeparturePlan } from "@/components/DeparturePlan";
 import { Hero, Toolbar } from "@/components/PageChrome";
 import { Ranking } from "@/components/Ranking";
 import { ResultCard } from "@/components/ResultCard";
@@ -503,6 +504,7 @@ export function HomeView({ page = "input" }: { page?: "input" | "results" }) {
             {currentStation && (
               <TravelList travelTimes={currentStation.travelTimes} />
             )}
+            {currentStation && <DeparturePlan station={currentStation} />}
 
             {!isMobile && comparison}
 

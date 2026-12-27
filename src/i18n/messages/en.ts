@@ -169,6 +169,17 @@ export const en: Messages = {
     transfer: "{count} transfers",
   },
 
+  departure: {
+    title: "Work out departure times",
+    meetingTime: "Meeting date and time (Japan time)",
+    buffer: "Extra time",
+    leaveAt: "Leave at {time}",
+    eventTitle: "Meet at {station}",
+    addToCalendar: "Add to calendar",
+    failed: "Could not create the calendar file.",
+    note: "Approximate times to depart from each nearest station. Travel times are estimates and do not include getting to the station or actual train schedules. Check a journey planner for trains.",
+  },
+
   ranking: {
     comparisonTitle: "Compare stations",
     rank: "Rank",
