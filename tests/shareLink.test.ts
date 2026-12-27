@@ -2,8 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SHARE_LINK_DAYS } from "@/lib/shareLink";
 import {
-  MAX_NEW_LINKS_PER_MINUTE,
+  MAX_CLIENT_LINKS_PER_DAY,
+  MAX_CLIENT_LINKS_PER_MINUTE,
+  MAX_LINKS,
+  MAX_LINKS_PER_DAY,
+  MAX_LINKS_PER_MINUTE,
+  createShareLinkLimiter,
   createShareLinkRepository,
+  shareLinkClientKey,
 } from "@/server/shareLinkRepository";
 import { POST } from "../app/api/share/route";
 import ShortLinkPage from "../app/s/[id]/page";
@@ -22,7 +28,9 @@ vi.mock("@/server/shareLinkRepository", async (original) => ({
 }));
 
 const ORIGIN = "https://ekihub.example";
-const DAY_MS = 24 * 60 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
+const LIMITED = expect.objectContaining({ status: 429 });
 let time: number;
 
 beforeEach(() => {
@@ -35,11 +43,11 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-function post(query: unknown, origin = ORIGIN) {
+function post(query: unknown, origin = ORIGIN, headers = {}) {
   return POST(
     new Request(`${ORIGIN}/api/share`, {
       method: "POST",
-      headers: { Origin: origin },
+      headers: { Origin: origin, ...headers },
       body: JSON.stringify({ query }),
     }),
   );
@@ -74,7 +82,7 @@ describe("短縮リンクの保存", () => {
   });
 
   it("短い時間に作りすぎると新規だけを断り、時間がたてば作れる", () => {
-    for (let index = 0; index < MAX_NEW_LINKS_PER_MINUTE; index++)
+    for (let index = 0; index < MAX_LINKS_PER_MINUTE; index++)
       state.repo!.create(`o=${index}`);
     expect(() => state.repo!.create("o=new")).toThrow(
       expect.objectContaining({ status: 429 }),
@@ -85,7 +93,93 @@ describe("短縮リンクの保存", () => {
   });
 });
 
+describe("全体の上限", () => {
+  /** 毎分の上限にかからない間隔で、違う条件のリンクを作る */
+  function fillDay(prefix: string) {
+    for (let index = 0; index < MAX_LINKS_PER_DAY; index++) {
+      state.repo!.create(`o=${prefix}${index}`);
+      time += MINUTE_MS / 10;
+    }
+  }
+
+  it("毎日上限まで作られても、保存件数は満杯にならない", () => {
+    expect(MAX_LINKS_PER_DAY * SHARE_LINK_DAYS).toBeLessThan(MAX_LINKS);
+  });
+
+  it("1日の上限に達すると新規だけを断り、1日たてばまた作れる", () => {
+    fillDay("a");
+    expect(() => state.repo!.create("o=new")).toThrow(LIMITED);
+    // 作ったばかりのリンクは使い回せる
+    expect(state.repo!.create("o=a0")).toMatch(/^[\w-]{12}$/);
+    time += DAY_MS;
+    expect(state.repo!.create("o=new")).toMatch(/^[\w-]{12}$/);
+  });
+
+  it("古いリンクの期限の延長も1日の上限に数える", () => {
+    const old = state.repo!.create("o=old");
+    time += DAY_MS;
+    fillDay("a");
+    expect(() => state.repo!.create("o=old")).toThrow(LIMITED);
+    // 延長を断っても、リンクそのものは開ける
+    expect(state.repo!.find(old)).toBe("o=old");
+    time += DAY_MS;
+    fillDay("a");
+    expect(() => state.repo!.create("o=new")).toThrow(LIMITED);
+  });
+});
+
+describe("接続元ごとの上限", () => {
+  it("毎分の上限は接続元ごとに数え、時間がたてば戻る", () => {
+    const limiter = createShareLinkLimiter(() => time);
+    for (let index = 0; index < MAX_CLIENT_LINKS_PER_MINUTE; index++)
+      limiter.consume("192.0.2.1");
+    expect(() => limiter.consume("192.0.2.1")).toThrow(LIMITED);
+    expect(() => limiter.consume("192.0.2.2")).not.toThrow();
+    time += MINUTE_MS;
+    expect(() => limiter.consume("192.0.2.1")).not.toThrow();
+  });
+
+  it("ゆっくり作り続けても1日の上限で止まり、1日たてば戻る", () => {
+    const limiter = createShareLinkLimiter(() => time);
+    for (let index = 0; index < MAX_CLIENT_LINKS_PER_DAY; index++) {
+      limiter.consume("192.0.2.1");
+      time += MINUTE_MS;
+    }
+    expect(() => limiter.consume("192.0.2.1")).toThrow(LIMITED);
+    time += DAY_MS;
+    expect(() => limiter.consume("192.0.2.1")).not.toThrow();
+  });
+
+  it.each([
+    ["IPv4", "192.0.2.1", "192.0.2.1"],
+    ["IPv6は/64にまとめる", "2001:db8:1:2:3:4:5:6", "2001:db8:1:2"],
+    ["省略した書き方", "2001:DB8:1:2::9", "2001:db8:1:2"],
+    ["前半の0を省略", "2001:db8::1", "2001:db8:0:0"],
+    ["IPv4を写したIPv6はまとめない", "::ffff:192.0.2.1", "::ffff:c000:201"],
+    ["IPアドレスでない", "unknown", null],
+    ["空", "", null],
+  ])("%s", (_, ip, key) => {
+    const headers = { "CF-Connecting-IP": ip };
+    expect(shareLinkClientKey(new Request(ORIGIN, { headers }))).toBe(key);
+  });
+
+  it("利用者が書き換えられる X-Forwarded-For は使わない", () => {
+    const headers = { "X-Forwarded-For": "192.0.2.1" };
+    expect(shareLinkClientKey(new Request(ORIGIN, { headers }))).toBeNull();
+  });
+});
+
 describe("POST /api/share", () => {
+  it("同じ条件の作り直しも数えて断り、別の接続元と接続元不明は通す", async () => {
+    const from = (ip: string) =>
+      post("o=新宿,横浜", ORIGIN, { "CF-Connecting-IP": ip });
+    for (let index = 0; index < MAX_CLIENT_LINKS_PER_MINUTE; index++)
+      expect((await from("198.51.100.1")).status).toBe(201);
+    expect((await from("198.51.100.1")).status).toBe(429);
+    expect((await from("198.51.100.2")).status).toBe(201);
+    expect((await post("o=新宿,横浜")).status).toBe(201);
+  });
+
   it("条件と選んだ駅を保存し、旧駅名は今の駅名に直す", async () => {
     const params = await savedParams(
       "o=日吉,新宿&people=2,1&mode=B&w=30&fw=10&station=渋谷",
