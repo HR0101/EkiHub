@@ -268,6 +268,39 @@
   display: none;
 }
 
+/* 駅一覧を取得できないときの案内。入力欄のすぐ上に出す */
+.home-app .form__notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+  color: var(--danger);
+}
+
+/* 候補一覧と同じ位置に重ね、出ても入力欄の並びがずれないようにする */
+.home-app .input-row__no-match:not(:empty) {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  /* 下に隠れた次の入力欄を、そのままタップできるようにする */
+  pointer-events: none;
+  padding: 10px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--nm-surface);
+  color: var(--text-sub);
+  font-size: 0.875rem;
+}
+
+.home-app .result-actions__error {
+  flex-basis: 100%;
+  color: var(--danger);
+  font-size: 0.875rem;
+}
+
 .home-app .result-card.is-empty {
   background: var(--nm-surface);
 }
@@ -806,11 +839,6 @@
   text-underline-offset: 5px;
 }
 
-.home-app .result-navigation .result-navigation__edit {
-  display: none;
-  color: var(--accent);
-}
-
 .home-app :is(.travel-list, .ranking) {
   scroll-margin-top: 24px;
 }
@@ -1146,8 +1174,15 @@
     min-height: 48px;
   }
 
-  .home-app .result-navigation .result-navigation__edit {
-    display: inline-flex;
+  /* 指で押しやすい大きさにする */
+  html[data-design] .home-app .toolbar .locale-toggle__option {
+    min-height: 44px;
+  }
+
+  .home-app .leaflet-control-zoom a {
+    width: 44px;
+    height: 44px;
+    line-height: 44px;
   }
 }
 
@@ -1169,8 +1204,26 @@
     padding: 20px;
   }
 
-  .home-app .result-overview .map {
+  .home-app .result-map .map {
     height: 320px;
+  }
+
+  /* 上段に操作、下段に言語切替の2段に収める */
+  .home-app .toolbar .tool-btn {
+    padding-inline: 8px;
+    font-size: 0.875rem;
+  }
+
+  .home-app .toolbar .locale-toggle {
+    display: flex;
+    width: 100%;
+  }
+
+  html .home-app .toolbar .locale-toggle__option {
+    flex: 1 1 auto;
+    padding-inline: 4px;
+    font-size: 0.875rem;
+    white-space: nowrap;
   }
 
   .home-app .hero__title {
@@ -1211,8 +1264,13 @@
   margin: 16px 0;
 }
 
+.home-app .result-recovery__actions {
+  display: grid;
+  gap: 12px;
+}
+
 /* Programmatic focus announces the destination without outlining the whole page. */
-.home-app :is(.result-sheet, .input-workspace):focus {
+.home-app :is(.result-sheet, .result-overview, .input-workspace):focus {
   outline: none;
 }
 

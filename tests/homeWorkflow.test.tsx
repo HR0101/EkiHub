@@ -231,7 +231,7 @@ describe("responsive search workflow", () => {
     mount("results");
     act(() => onSuccess?.(result, request));
     const event = new MouseEvent("click", { bubbles: true, cancelable: true });
-    fireEvent(screen.getByRole("link", { name: "平均所要時間" }), event);
+    fireEvent(screen.getByRole("link", { name: "所要時間" }), event);
     expect(event.defaultPrevented).toBe(true);
     expect(window.location.hash).toBe("");
     expect(scroll).toHaveBeenCalled();

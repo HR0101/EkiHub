@@ -104,7 +104,16 @@ export const en: Messages = {
     },
     submit: "Find the midpoint station",
     computing: "Searching…",
-    stationsError: "Could not load station data. Please reload the page.",
+    stationsError:
+      "Could not load station data. Check your connection and try again.",
+    noMatch: "No matching stations",
+  },
+
+  error: {
+    retry: "Try again",
+    network: "Could not connect. Check your internet connection and try again.",
+    timeout: "The server took too long to respond. Try again with a better connection.",
+    badResponse: "Something went wrong. Please try again in a little while.",
   },
 
   steps: {
@@ -123,6 +132,10 @@ export const en: Messages = {
     failedTitle: "Unable to load results",
     navigation: "Result navigation",
     overview: "Station & map",
+    navRecommended: "Top pick",
+    navCompare: "Compare",
+    navMap: "Map",
+    navTimes: "Times",
     detailsLabel: "Explore features",
     emptyLine1: "Enter at least two stations,",
     emptyLine2: "then press Search.",
@@ -176,6 +189,7 @@ export const en: Messages = {
     share: "Share",
     shareTitle: "EkiHub — the midpoint station",
     shareText: "Suggested meeting station: {name}",
+    shareFailed: "Could not share. Use “Copy URL” instead.",
     qr: "QR",
     qrAlt: "QR code for the shareable link",
     qrPreparing: "Preparing the QR code…",

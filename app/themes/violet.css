@@ -419,6 +419,7 @@ html[data-design="violet"] .home-app .result-actions__primary {
   padding-inline: 16px;
 }
 html[data-design="violet"] .home-app .result-actions__primary:hover {
+  color: #fff;
   background: #40394f;
 }
 html[data-design="violet"] .home-app .result-actions__more > summary {

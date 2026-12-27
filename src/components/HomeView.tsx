@@ -16,9 +16,11 @@ import { StationForm } from "@/components/StationForm";
 import { ThemeArtwork } from "@/components/ThemeArtwork";
 import { TrainInformation } from "@/components/TrainInformation";
 import { TravelList } from "@/components/TravelList";
+import type { MessageKey } from "@/i18n";
 import { useTranslation } from "@/i18n/LocaleProvider";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useSearchDraft } from "@/hooks/useSearchDraft";
+import { ApiRequestError, type ApiFailureKind } from "@/lib/api";
 import { buildShareQuery, parseShareParams } from "@/lib/shareUrl";
 import { useSearchHistory } from "@/hooks/useSearchHistory";
 import { useShareParams } from "@/hooks/useShareParams";
@@ -39,6 +41,38 @@ const StationMap = dynamic(
   },
 );
 
+/** サーバーが理由を返さなかった失敗に出す文言 */
+const FAILURE_MESSAGE_KEYS: Record<
+  Exclude<ApiFailureKind, "server">,
+  MessageKey
+> = {
+  network: "error.network",
+  timeout: "error.timeout",
+  badResponse: "error.badResponse",
+};
+
+/** 失敗の理由。想定外の例外の英語メッセージは利用者へ見せない */
+function describeFailure(error: Error, t: (key: MessageKey) => string): string {
+  if (!(error instanceof ApiRequestError)) return t("error.badResponse");
+  // 駅名の誤りなど、サーバーが決めた文言はそのまま出す
+  if (error.kind === "server") return error.message;
+  return t(FAILURE_MESSAGE_KEYS[error.kind]);
+}
+
+/**
+ * 同じ条件で再試行する意味があるか。
+ * 駅名の誤りなど、サーバーが理由を示した4xxは条件を直すしかない
+ * （中継サーバーが返す429などのHTMLは、時間をおけば通るので含めない）。
+ */
+function isRetryable(error: Error): boolean {
+  return !(
+    error instanceof ApiRequestError &&
+    error.kind === "server" &&
+    error.status >= 400 &&
+    error.status < 500
+  );
+}
+
 /** トップページの本体。入力・算出・結果表示をまとめる */
 export function HomeView({ page = "input" }: { page?: "input" | "results" }) {
   const router = useRouter();
@@ -47,6 +81,7 @@ export function HomeView({ page = "input" }: { page?: "input" | "results" }) {
   const showingResults = !isMobile || page === "results";
   useSearchDraft();
   const resultRef = useRef<HTMLElement>(null);
+  const overviewRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLDivElement>(null);
 
   const revealOnMobile = useCallback((element: HTMLElement | null) => {
@@ -167,11 +202,16 @@ export function HomeView({ page = "input" }: { page?: "input" | "results" }) {
   );
   const currentStep = useStepGuide(rows, result);
 
-  const errorMessage = stationsQuery.isError
-    ? t("form.stationsError")
-    : centerMutation.isError
-      ? // 算出APIのメッセージはサーバーが決めているのでそのまま出す
-        centerMutation.error.message
+  const errorMessage = centerMutation.isError
+    ? describeFailure(centerMutation.error, t)
+    : null;
+  // 再試行の途中も案内を残す（押したボタンが消えるとフォーカスを失うため）
+  const stationsFailure =
+    !stationsQuery.data && stationsQuery.errorUpdateCount > 0
+      ? {
+          isRetrying: stationsQuery.isFetching,
+          onRetry: () => void stationsQuery.refetch(),
+        }
       : null;
 
   const openResults = useCallback(() => {
@@ -218,6 +258,51 @@ export function HomeView({ page = "input" }: { page?: "input" | "results" }) {
       handleSubmit();
     },
     [setRows, handleSubmit],
+  );
+
+  /** 候補を選び、スマホではURLと表示位置もその駅に合わせる */
+  const handleSelectCandidate = (name: string) => {
+    selectStation(name);
+    if (
+      page === "results" &&
+      window.matchMedia("(max-width: 899px)").matches
+    ) {
+      const query = useEkiHubStore.getState().resultQuery;
+      if (query)
+        router.replace(
+          `/results?${query}&station=${encodeURIComponent(name)}`,
+          { scroll: false },
+        );
+    }
+    requestAnimationFrame(() => revealOnMobile(overviewRef.current));
+  };
+
+  // スマホとPCで置く場所が違うため、先に組み立てておく
+  // （CSSの order で入れ替えると、読み上げとTabの順が見た目とずれる）
+  const comparison = result && (
+    <Ranking
+      ranking={result.ranking}
+      selectedName={currentStation?.name ?? null}
+      onSelect={handleSelectCandidate}
+    />
+  );
+  const comparisonLink = result && result.ranking.length > 1 && (
+    <a
+      href="#station-comparison"
+      onClick={(event) => navigateSection(event, "station-comparison")}
+    >
+      {t(isMobile ? "result.navCompare" : "ranking.comparisonTitle")}
+    </a>
+  );
+  const mapSection = (
+    <section
+      className="result-map"
+      id="result-map"
+      aria-label={t("map.ariaLabel")}
+    >
+      <h3 className="result-map__title">{t("map.ariaLabel")}</h3>
+      <StationMap result={result} station={currentStation} />
+    </section>
   );
 
   return (
@@ -293,6 +378,7 @@ export function HomeView({ page = "input" }: { page?: "input" | "results" }) {
               stations={stationsQuery.data ?? []}
               isComputing={centerMutation.isPending || isNavigating}
               errorMessage={errorMessage}
+              stationsFailure={stationsFailure}
               currentStep={currentStep}
               onSubmit={handleSubmit}
             />
@@ -337,13 +423,24 @@ export function HomeView({ page = "input" }: { page?: "input" | "results" }) {
                 </h2>
                 {errorMessage && <p role="alert">{errorMessage}</p>}
                 {centerMutation.isError && (
-                  <button
-                    type="button"
-                    className="btn btn--primary"
-                    onClick={editConditions}
-                  >
-                    {t("form.editConditions")}
-                  </button>
+                  <div className="result-recovery__actions">
+                    {isRetryable(centerMutation.error) && (
+                      <button
+                        type="button"
+                        className="btn btn--primary"
+                        onClick={handleSubmit}
+                      >
+                        {t("error.retry")}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={`btn ${isRetryable(centerMutation.error) ? "btn--ghost" : "btn--primary"}`}
+                      onClick={editConditions}
+                    >
+                      {t("form.editConditions")}
+                    </button>
+                  </div>
                 )}
               </div>
             )}
@@ -356,76 +453,54 @@ export function HomeView({ page = "input" }: { page?: "input" | "results" }) {
                   href="#result-overview"
                   onClick={(event) => navigateSection(event, "result-overview")}
                 >
-                  {t("result.overview")}
+                  {t(isMobile ? "result.navRecommended" : "result.overview")}
                 </a>
+                {/* リンクの順は、画面での並びに合わせる */}
+                {isMobile && comparisonLink}
+                {isMobile && (
+                  <a
+                    href="#result-map"
+                    onClick={(event) => navigateSection(event, "result-map")}
+                  >
+                    {t("result.navMap")}
+                  </a>
+                )}
                 {currentStation && currentStation.travelTimes.length > 0 && (
                   <a
                     href="#travel-times"
                     onClick={(event) => navigateSection(event, "travel-times")}
                   >
-                    {t("ranking.minutes")}
+                    {t(isMobile ? "result.navTimes" : "ranking.minutes")}
                   </a>
                 )}
-                {result.ranking.length > 1 && (
-                  <a
-                    href="#station-comparison"
-                    onClick={(event) =>
-                      navigateSection(event, "station-comparison")
-                    }
-                  >
-                    {t("ranking.comparisonTitle")}
-                  </a>
-                )}
-                <button
-                  type="button"
-                  className="result-navigation__edit"
-                  onClick={editConditions}
-                >
-                  {t("form.editConditions")}
-                </button>
+                {!isMobile && comparisonLink}
               </nav>
             )}
             {(page !== "results" || result) && (
-              <div className="result-overview" id="result-overview">
+              <div
+                ref={overviewRef}
+                className="result-overview"
+                id="result-overview"
+                tabIndex={-1}
+              >
                 <ResultCard
                   result={result}
                   station={currentStation}
                   onQuickStart={handleQuickStart}
                 />
-                <section className="result-map" aria-label={t("map.ariaLabel")}>
-                  <h3 className="result-map__title">{t("map.ariaLabel")}</h3>
-                  <StationMap result={result} station={currentStation} />
-                </section>
+                {!isMobile && mapSection}
               </div>
             )}
+
+            {/* スマホでは候補を見比べやすいよう、比較を結果の直後に置く */}
+            {isMobile && comparison}
+            {isMobile && result && mapSection}
 
             {currentStation && (
               <TravelList travelTimes={currentStation.travelTimes} />
             )}
 
-            {result && (
-              <Ranking
-                ranking={result.ranking}
-                selectedName={currentStation?.name ?? null}
-                onSelect={(name) => {
-                  selectStation(name);
-                  if (
-                    page === "results" &&
-                    window.matchMedia("(max-width: 899px)").matches
-                  ) {
-                    const query = useEkiHubStore.getState().resultQuery;
-                    if (query)
-                      router.replace(
-                        `/results?${query}&station=${encodeURIComponent(name)}`,
-                        { scroll: false },
-                      );
-                  }
-                  requestAnimationFrame(() =>
-                    revealOnMobile(resultRef.current),
-                  );
-                }}
-              />
-            )}
+            {!isMobile && comparison}
 
             {currentStation && <MeetingPoints station={currentStation} />}
             {currentStation && <NearbySpots station={currentStation} />}

@@ -104,7 +104,15 @@ export const ko: Messages = {
     submit: "중심역 검색하기",
     computing: "검색 중…",
     stationsError:
-      "역 데이터를 불러오지 못했습니다. 페이지를 새로고침해 주세요.",
+      "역 데이터를 불러오지 못했습니다. 네트워크 연결을 확인하고 다시 시도해 주세요.",
+    noMatch: "일치하는 역이 없습니다",
+  },
+
+  error: {
+    retry: "다시 시도",
+    network: "연결할 수 없습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.",
+    timeout: "제시간에 응답이 없었습니다. 연결 상태가 좋은 곳에서 다시 시도해 주세요.",
+    badResponse: "처리할 수 없습니다. 잠시 후 다시 시도해 주세요.",
   },
 
   steps: {
@@ -123,6 +131,10 @@ export const ko: Messages = {
     failedTitle: "결과를 표시할 수 없습니다",
     navigation: "결과 탐색",
     overview: "추천역 및 지도",
+    navRecommended: "추천",
+    navCompare: "비교",
+    navMap: "지도",
+    navTimes: "소요 시간",
     detailsLabel: "기능 살펴보기",
     emptyLine1: "역을 2개 이상 입력한 뒤",
     emptyLine2: "“검색하기”를 눌러 주세요.",
@@ -176,6 +188,7 @@ export const ko: Messages = {
     share: "공유",
     shareTitle: "EkiHub — 모두의 중심역",
     shareText: "추천 집합역: {name}",
+    shareFailed: "공유할 수 없습니다. “URL 복사”를 이용해 주세요.",
     qr: "QR",
     qrAlt: "같은 조건으로 여는 공유 링크 QR 코드",
     qrPreparing: "QR 코드를 준비하고 있습니다…",

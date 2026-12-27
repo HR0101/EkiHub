@@ -51,6 +51,7 @@ export function StationInputRow({ row, index, stations }: Props) {
 
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isComposing, setIsComposing] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const query = row.name.trim();
@@ -59,6 +60,13 @@ export function StationInputRow({ row, index, stations }: Props) {
     [isOpen, query, stations]
   );
   const isListVisible = isOpen && matches.length > 0;
+  // 変換の途中や駅一覧の取得前は、まだ「該当なし」と言い切れない
+  const hasNoMatch =
+    isOpen &&
+    !isComposing &&
+    query.length > 0 &&
+    stations.length > 0 &&
+    matches.length === 0;
   // 候補の数が減って選択位置がはみ出したら先頭へ戻す
   const highlightedIndex =
     activeIndex >= 0 && activeIndex < matches.length ? activeIndex : 0;
@@ -157,7 +165,9 @@ export function StationInputRow({ row, index, stations }: Props) {
             updateRow(row.id, { name: value });
             syncSuggestions(value, (event.nativeEvent as InputEvent).isComposing ?? false);
           }}
+          onCompositionStart={() => setIsComposing(true)}
           onCompositionEnd={(event) => {
+            setIsComposing(false);
             // 変換を確定した時点で、駅名と一致していれば選択済みにする
             syncSuggestions(event.currentTarget.value, false);
           }}
@@ -165,8 +175,17 @@ export function StationInputRow({ row, index, stations }: Props) {
             // 選択済みの欄に戻っただけなら候補は開かない
             if (!isExactStationName(stations, event.currentTarget.value)) setIsOpen(true);
           }}
+          onBlur={() => {
+            // 「該当なし」は次の欄に重なるので、離れたら消す（候補一覧は従来どおり残す）
+            if (hasNoMatch) closeSuggestions();
+          }}
           onKeyDown={handleKeyDown}
         />
+
+        {/* 読み上げさせるため、文言が無い間も要素は置いておく */}
+        <p className="input-row__no-match" role="status">
+          {hasNoMatch ? t("form.noMatch") : ""}
+        </p>
 
         <div
           id={listId}
