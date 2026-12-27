@@ -158,11 +158,12 @@ jobs:
           AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
           AUTH_GOOGLE_ID: ${{ secrets.AUTH_GOOGLE_ID }}
           AUTH_GOOGLE_SECRET: ${{ secrets.AUTH_GOOGLE_SECRET }}
+          MEMBER_BACKUP_UPLOAD_URL: ${{ secrets.MEMBER_BACKUP_UPLOAD_URL }}
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USERNAME }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          envs: ODPT_TOKEN,BUNDLE,AUTH_SECRET,AUTH_GOOGLE_ID,AUTH_GOOGLE_SECRET
+          envs: ODPT_TOKEN,BUNDLE,AUTH_SECRET,AUTH_GOOGLE_ID,AUTH_GOOGLE_SECRET,MEMBER_BACKUP_UPLOAD_URL
           script: |
             set -e
             RELEASE="$HOME/ekihub-app/ekihub-next"
@@ -191,16 +192,58 @@ jobs:
             rm -f "/tmp/$BUNDLE"
 
             # 入れ替える前に会員データを控える。失敗したら、稼働中のまま止める。
-            # 同じVMの中に置くので、VMやディスクの故障には備えられない。
             BACKUP_DIR="$HOME/ekihub-app/member-backups"
+            # 外部の保管先（書き込み専用のURL）。Secret を消せば送信も止まる。
+            BACKUP_URL_FILE="$HOME/ekihub-app/member-backup-url"
+            if [ -n "$MEMBER_BACKUP_UPLOAD_URL" ]; then
+              (umask 077 && printf '%s' "$MEMBER_BACKUP_UPLOAD_URL" > "$BACKUP_URL_FILE")
+            else
+              rm -f "$BACKUP_URL_FILE"
+              echo "MEMBER_BACKUP_UPLOAD_URL が未登録のため、外部への保管は行いません。"
+            fi
             if [ -f "$MEMBER_DIR/members.sqlite" ]; then
+              BACKUP_STATUS=0
               (cd "$RELEASE.new" && MEMBER_DATABASE_PATH="$MEMBER_DIR/members.sqlite" \
-                ./node scripts/backupMembers.mjs --rotate "$BACKUP_DIR")
+                ./node scripts/backupMembers.mjs --rotate "$BACKUP_DIR" "$BACKUP_URL_FILE") \
+                || BACKUP_STATUS=$?
+              # 3 は外部への送信だけの失敗。VM内には控えがあるので、デプロイは続ける。
+              if [ "$BACKUP_STATUS" -eq 3 ]; then
+                echo "警告: 会員データを外部へ保管できませんでした。"
+              elif [ "$BACKUP_STATUS" -ne 0 ]; then
+                exit "$BACKUP_STATUS"
+              fi
             elif [ -n "$(ls -A "$BACKUP_DIR" 2>/dev/null)" ]; then
               echo "バックアップはあるのに、会員データが見つかりません。"
               exit 1
             else
               echo "会員データがまだ無いため、バックアップは省きます。"
+            fi
+
+            # 毎日のバックアップを登録し直す。ほかの予定は残し、目印の行だけを置き換える。
+            # 登録できなくても、アプリの公開は止めない。
+            BACKUP_LOG="$HOME/ekihub-app/member-backup.log"
+            CRON_MARK="# ekihub-member-backup"
+            CRON_LINE="17 18 * * * cd $RELEASE && MEMBER_DATABASE_PATH=$MEMBER_DIR/members.sqlite ./node scripts/backupMembers.mjs --rotate $BACKUP_DIR $BACKUP_URL_FILE >> $BACKUP_LOG 2>&1 $CRON_MARK"
+            if command -v crontab > /dev/null; then
+              # 今の予定を読めないまま書き込むと、ほかの予定を消してしまう
+              CRON_READABLE=yes
+              CRON_NOW=$(LC_ALL=C crontab -l 2>&1) || CRON_READABLE=no
+              case "$CRON_NOW" in "no crontab for"*) CRON_NOW=""; CRON_READABLE=yes ;; esac
+              CRON_KEPT=$(printf '%s\n' "$CRON_NOW" | grep -vF "$CRON_MARK" || true)
+              if [ "$CRON_READABLE" = yes ] && printf '%s\n' "$CRON_KEPT" "$CRON_LINE" | sed '/^$/d' | crontab -; then
+                echo "毎日のバックアップを登録しました（サーバーの時刻: $(date '+%H:%M %Z')）。"
+                pgrep -x 'cron|crond' > /dev/null || echo "警告: cron が動いていません。"
+              else
+                echo "警告: 毎日のバックアップを登録できませんでした。"
+              fi
+            else
+              echo "警告: crontab が無いため、毎日のバックアップを登録できません。"
+            fi
+            # 前回のデプロイから後の、毎日の実行の結果を見られるようにする
+            if [ -f "$BACKUP_LOG" ]; then
+              tail -n 200 "$BACKUP_LOG" > "$BACKUP_LOG.new" && mv "$BACKUP_LOG.new" "$BACKUP_LOG"
+              echo "毎日のバックアップの直近の記録:"
+              tail -n 4 "$BACKUP_LOG"
             fi
 
             rm -rf "$RELEASE.prev"

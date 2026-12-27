@@ -2,12 +2,23 @@
  * 会員データ（SQLite）を、書き込みが続いていても整合性を保ってバックアップする。
  *
  *   node scripts/backupMembers.mjs <保存先のファイル>
- *   node scripts/backupMembers.mjs --rotate <保存先のフォルダ>
+ *   node scripts/backupMembers.mjs --rotate <保存先のフォルダ> [<送信先のURLを書いたファイル>]
  *
- * --rotate は日時を付けた名前で保存し、古いバックアップを消す（デプロイで使う）。
+ * --rotate は日時を付けた名前で保存し、古いバックアップを消す（デプロイと毎日の実行で使う）。
+ * URLのファイルがあれば、サーバーの故障に備えて Oracle Cloud の Object Storage へも送る。
+ * サーバー内への保存はできて送信だけ失敗したときは、終了コード 3 を返す。
  */
 import Database from "better-sqlite3";
-import { chmod, mkdir, open, readdir, rename, rm } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import {
+  chmod,
+  mkdir,
+  open,
+  readFile,
+  readdir,
+  rename,
+  rm,
+} from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -19,9 +30,14 @@ const MAX_BACKUP_AGE_DAYS = 90;
 const BACKUP_NAME =
   /^members-(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z\.sqlite(\.partial)?$/;
 
+const UPLOAD_TIMEOUT_MS = 60_000;
+const UPLOAD_FAILED_EXIT_CODE = 3;
+/** 会員データを送ってよい相手。URLの貼り間違いで、ほかの場所へ送らないため */
+const UPLOAD_HOST = /\.(oraclecloud\.com|customer-oci\.com)$/;
+
 const USAGE =
   "Usage: npm run backup:members -- /secure/path/backup.sqlite\n" +
-  "       npm run backup:members -- --rotate /secure/path";
+  "       npm run backup:members -- --rotate /secure/path [/secure/upload-url-file]";
 
 function tableNames(db) {
   return db
@@ -100,6 +116,61 @@ async function removeOldBackups(directory, newest, time) {
   return kept.size;
 }
 
+/**
+ * 送信先のURL。未登録なら null。
+ * URLを知っていれば誰でも書き込めるので、エラーやログにURLを含めない。
+ */
+async function readUploadUrl(file) {
+  let text;
+  try {
+    text = (await readFile(file, "utf8")).trim();
+  } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  }
+  if (!text) return null;
+  const url = URL.canParse(text) ? new URL(text) : null;
+  if (
+    url?.protocol !== "https:" ||
+    !UPLOAD_HOST.test(url.hostname) ||
+    !/^\/p\/.+\/o\/$/.test(url.pathname)
+  )
+    throw new Error("The upload URL is not a bucket pre-authenticated request.");
+  return url;
+}
+
+/** バックアップを Object Storage へ送る。届いた内容は Content-MD5 で照合される */
+async function upload(path, bucketUrl) {
+  const body = await readFile(path);
+  const response = await fetch(new URL(basename(path), bucketUrl), {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/octet-stream",
+      "Content-MD5": createHash("md5").update(body).digest("base64"),
+    },
+    body,
+    redirect: "error",
+    signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+}
+
+/** 送信の失敗では、できあがっているサーバー内のバックアップを失敗にしない */
+async function uploadIfConfigured(path, urlFile) {
+  try {
+    const bucketUrl = await readUploadUrl(urlFile);
+    if (!bucketUrl) {
+      console.log("Upload skipped: no upload URL is configured.");
+      return;
+    }
+    await upload(path, bucketUrl);
+    console.log(`Uploaded: ${basename(path)}`);
+  } catch (error) {
+    console.error(`Upload failed: ${error.message}`);
+    process.exitCode = UPLOAD_FAILED_EXIT_CODE;
+  }
+}
+
 async function rotate(source, directory) {
   const time = Date.now();
   const target = join(directory, backupName(time));
@@ -110,6 +181,7 @@ async function rotate(source, directory) {
   console.log(
     `Member database backup verified: ${basename(target)} (${count} kept).`,
   );
+  return target;
 }
 
 process.umask(0o077);
@@ -122,7 +194,8 @@ const destination = args[isRotating ? 1 : 0];
 if (!destination || destination.startsWith("--")) throw new Error(USAGE);
 
 if (isRotating) {
-  await rotate(source, resolve(destination));
+  const target = await rotate(source, resolve(destination));
+  if (args[2]) await uploadIfConfigured(target, resolve(args[2]));
 } else {
   const target = resolve(destination);
   if (target === source)

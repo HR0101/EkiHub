@@ -94,17 +94,34 @@ MEMBER_DATABASE_PATH=/absolute/path/members.sqlite npm run backup:members -- /se
 MEMBER_DATABASE_PATH=/absolute/path/members.sqlite ./node scripts/backupMembers.mjs /secure/backups/members-20261023.sqlite
 ```
 
-### デプロイ時の自動バックアップ
+### 自動バックアップ
 
-本番へのデプロイでは、アプリを入れ替える前に、会員データを `$HOME/ekihub-app/member-backups/members-<日時（UTC）>.sqlite` へ自動で保存します。取得や検証に失敗すると、稼働中のアプリを入れ替えずにデプロイを止めます。
+本番では、次の2つのときに会員データを `$HOME/ekihub-app/member-backups/members-<日時（UTC）>.sqlite` へ自動で保存します。
 
-保存後に、新しい10件より古いものと、90日を過ぎたものを削除します。削除はデプロイ時にだけ行うため、デプロイの間隔が空くと90日を過ぎても残ります。同じことを手動で行うには、配布先ディレクトリで次を実行します。
+- **デプロイのとき**：アプリを入れ替える前に取得します。取得や検証に失敗すると、入れ替えずにデプロイを止めます。
+- **毎日**：サーバーの時刻で18:17（UTCなら日本時間の3:17）に、cron で取得します。予定はデプロイのたびに登録し直します。結果は `$HOME/ekihub-app/member-backup.log` に残り、直近の4行をデプロイのログにも表示します。
+
+保存後に、新しい10件より古いものと、90日を過ぎたものを削除します。手動で名前を付けたバックアップは自動では消えないため、管理者が削除してください。バックアップには削除前のグループ情報が含まれる場合があります。
+
+### 外部への保管（Oracle Cloud Object Storage）
+
+サーバーやディスクの故障に備えて、同じファイルを外部にも送ります。
+
+1. 東京リージョンに、非公開のバケットを作る。
+2. ルートの区画に、ポリシー `Allow service objectstorage-ap-tokyo-1 to manage object-family in compartment <区画名>` を追加する。
+3. バケットに「90日後にオブジェクトを削除」のライフサイクルルールを作る。
+4. バケットを対象に、**書き込みだけ**を許可し、一覧表示を無効にした事前認証済リクエストを作る。
+5. そのURL（`/o/` で終わる）を、GitHub ActionsのSecretsへ `MEMBER_BACKUP_UPLOAD_URL` として登録し、デプロイする。
+
+URLを知っている人は誰でもバケットへ書き込めるため、ほかの場所へ貼らないでください。このURLでは、保管済みのデータの読み取りも削除もできません。期限が切れると送信に失敗するので、その前に作り直して登録し直してください。Secretを消してデプロイすると、送信は止まります。
+
+送信だけに失敗したときは、サーバー内に控えがあるため、デプロイは警告を出して続けます。**失敗しても通知は届きません。** バケットに毎日のファイルが増えているかを、ときどき確認してください。
+
+同じことを手動で行うには、配布先ディレクトリで次を実行します。
 
 ```sh
-MEMBER_DATABASE_PATH=/absolute/path/members.sqlite ./node scripts/backupMembers.mjs --rotate /secure/backups
+MEMBER_DATABASE_PATH=/absolute/path/members.sqlite ./node scripts/backupMembers.mjs --rotate /secure/backups /secure/upload-url-file
 ```
-
-自動バックアップは**本番と同じサーバーの中**にあり、サーバーやディスクの故障には備えられません。また、デプロイしない日は取得しません。毎日の取得と、別の保存先での保管を別途設定してください。手動で名前を付けたバックアップは自動では消えないため、管理者が削除してください。バックアップには削除前のグループ情報が含まれる場合があります。
 
 ### 復元
 
@@ -117,7 +134,7 @@ MEMBER_DATABASE_PATH=/absolute/path/members.sqlite ./node scripts/backupMembers.
 - Google Cloudで本番用OAuthクライアントと `https://ekihub.jp/api/auth/callback/google` を登録する。
 - 同意画面のホームページ・プライバシー・利用規約とドメインを設定し、公開対象を確認する。Googleから同意・審査を求められた場合は所有者が確認する。
 - GitHub Actions Secretsへ本番用の3つの認証情報を登録する。ローカルの秘密値を公開ファイルへコピーしない。
-- 同梱Nodeの起動と永続DB保存先を確認し、バックアップの毎日の実行と、別の場所への保管を設定する（デプロイ時の取得は自動）。
+- 同梱Nodeの起動と永続DB保存先を確認し、バックアップの[外部への保管](#外部への保管oracle-cloud-object-storage)を設定する。
 - デプロイ後、HTTPSの本番URLでログイン・保存・ログアウト・再ログインを確認する。
 
 デプロイは、OAuth Secretsが不足している場合やVMでSQLiteのネイティブモジュールが起動できない場合、稼働中リリースを交換する前に停止します。CIでは型チェック・Lint・テストを実行します。
