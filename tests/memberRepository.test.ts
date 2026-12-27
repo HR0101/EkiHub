@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   readdirSync,
   rmSync,
   statSync,
@@ -160,5 +163,75 @@ describe("デプロイ前のバックアップ（--rotate）", () => {
     place(nameFromDaysAgo(100));
     expect(backUp).toThrow();
     expect(readdirSync(backups)).toHaveLength(1);
+  });
+
+  describe("外部への送信", () => {
+    const UPLOAD_URL =
+      "https://objectstorage.ap-tokyo-1.oraclecloud.com/p/SECRET/n/ns/b/bucket/o/";
+    /** 実際には送らず、送ろうとした内容を sent.json に残す */
+    const fakeFetch = (status: number) =>
+      "data:text/javascript," +
+      encodeURIComponent(`
+        import { writeFileSync } from "node:fs";
+        globalThis.fetch = async (url, init) => {
+          writeFileSync(${JSON.stringify(join(directory, "sent.json"))}, JSON.stringify({
+            url: String(url), method: init.method,
+            md5: init.headers["Content-MD5"], body: init.body.toString("base64"),
+          }));
+          return new Response(null, { status: ${status} });
+        };`);
+    const upload = (urlText: string | null, status = 200) => {
+      repositories.push(createMemberRepository(live()));
+      const urlFile = join(directory, "upload-url");
+      if (urlText !== null) writeFileSync(urlFile, urlText);
+      const run = spawnSync(
+        process.execPath,
+        ["--import", fakeFetch(status), "scripts/backupMembers.mjs", "--rotate", backups, urlFile],
+        { env: { ...process.env, MEMBER_DATABASE_PATH: live() }, encoding: "utf8" },
+      );
+      return { status: run.status, output: run.stdout + run.stderr };
+    };
+    const sentPath = () => join(directory, "sent.json");
+
+    it("保存したものと同じ内容を、同じ名前で送る", () => {
+      expect(upload(`${UPLOAD_URL}\n`).status).toBe(0);
+      const [name] = readdirSync(backups);
+      const content = readFileSync(join(backups, name!));
+      expect(JSON.parse(readFileSync(sentPath(), "utf8"))).toEqual({
+        url: UPLOAD_URL + name,
+        method: "PUT",
+        md5: createHash("md5").update(content).digest("base64"),
+        body: content.toString("base64"),
+      });
+    });
+
+    it.each([["ファイルが無い", null], ["空", ""]])(
+      "URLが未登録（%s）なら、送らずに成功とする",
+      (_, urlText) => {
+        expect(upload(urlText).status).toBe(0);
+        expect(existsSync(sentPath())).toBe(false);
+      },
+    );
+
+    it("送信に失敗しても控えは残し、URLを出力せずに知らせる", () => {
+      const { status, output } = upload(UPLOAD_URL, 404);
+      expect(status).toBe(3);
+      expect(output).toContain("HTTP 404");
+      expect(output).not.toContain("SECRET");
+      expect(readdirSync(backups)).toHaveLength(1);
+    });
+
+    it.each([
+      ["別のサイト", "https://evil.example/p/SECRET/n/ns/b/bucket/o/"],
+      ["よく似た名前のサイト", "https://eviloraclecloud.com/p/SECRET/n/ns/b/bucket/o/"],
+      ["暗号化されない", UPLOAD_URL.replace("https:", "http:")],
+      ["1つのファイル用のURL", `${UPLOAD_URL}file.sqlite`],
+      ["URLでない", "SECRET"],
+    ])("%sへは送らず、URLも出力しない", (_, urlText) => {
+      const { status, output } = upload(urlText);
+      expect(status).toBe(3);
+      expect(output).not.toContain("SECRET");
+      expect(existsSync(sentPath())).toBe(false);
+    });
   });
 });
