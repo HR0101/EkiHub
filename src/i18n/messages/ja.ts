@@ -64,6 +64,9 @@ export const ja = {
   notFound: {
     title: "ページが見つかりません",
     description: "URLが変更されたか、ページが削除された可能性があります。ホームから駅を検索できます。",
+    linkTitle: "このリンクは使えません",
+    linkDescription:
+      "期限が切れたか、URLが正しくない可能性があります（短縮リンクの期限は{days}日です）。共有した人に新しいリンクを頼むか、ホームから検索してください。",
   },
 
   nav: {
@@ -109,7 +112,15 @@ export const ja = {
     submit: "中心駅を検索する",
     computing: "検索中…",
     stationsError:
-      "駅データを読み込めませんでした。ページを再読み込みしてください。",
+      "駅データを読み込めませんでした。通信状況を確認して、再試行してください。",
+    noMatch: "一致する駅がありません",
+  },
+
+  error: {
+    retry: "再試行",
+    network: "通信できませんでした。インターネット接続を確認して、もう一度お試しください。",
+    timeout: "時間内に応答がありませんでした。通信状況の良い場所で、もう一度お試しください。",
+    badResponse: "処理できませんでした。時間をおいて、もう一度お試しください。",
   },
 
   steps: {
@@ -128,6 +139,10 @@ export const ja = {
     failedTitle: "結果を表示できませんでした",
     navigation: "結果のナビゲーション",
     overview: "おすすめ・地図",
+    navRecommended: "おすすめ",
+    navCompare: "比較",
+    navMap: "地図",
+    navTimes: "所要時間",
     detailsLabel: "できることを見る",
     emptyLine1: "最寄駅を2駅以上入力して",
     emptyLine2: "「検索する」を押してください。",
@@ -161,6 +176,17 @@ export const ja = {
     transfer: "乗換{count}回",
   },
 
+  departure: {
+    title: "集合時刻から出発時刻を計算",
+    meetingTime: "集合する日時（日本時間）",
+    buffer: "余裕をみる時間",
+    leaveAt: "{time} 発",
+    eventTitle: "集合: {station}",
+    addToCalendar: "カレンダーに追加",
+    failed: "予定ファイルを作成できませんでした。",
+    note: "最寄駅を出発する時刻の目安です。所要時間は推定で、駅までの移動や実際の発車時刻は含みません。乗換案内で列車を確認してください。",
+  },
+
   ranking: {
     comparisonTitle: "候補駅の比較",
     rank: "順位",
@@ -180,11 +206,18 @@ export const ja = {
     copyFailed: "コピーできません",
     share: "共有",
     shareTitle: "EkiHub — みんなの中心駅",
-    shareText: "集合駅の候補: {name}",
+    shareText: "集合駅の候補: {name}（平均{minutes}分・推定） | EkiHub",
+    shareFailed: "共有できませんでした。「URLをコピー」をお使いください。",
     qr: "QR",
     qrAlt: "この条件を開く共有リンクのQRコード",
     qrPreparing: "QRコードを準備しています…",
     qrNote: "スマートフォンで読み取ると、同じ条件で開けます。",
+    shortLink: "短縮リンクを作る",
+    shortLinkCreating: "短縮リンクを作成中…",
+    shortLinkNote:
+      "短縮リンクを作ると、駅名・人数などの条件をサーバーに{days}日間保存します。リンクを開いた人は、これまでの共有URLと同じ内容を見られます。",
+    shortLinkReady: "短縮リンクを作りました。コピー・共有・QRでは、このリンクを使います。",
+    shortLinkFailed: "短縮リンクを作れませんでした。「URLをコピー」と「QR」は、そのまま使えます。",
     copySummary: "結果をコピー",
     print: "印刷",
   },
@@ -202,7 +235,7 @@ export const ja = {
     },
     openMap: "Googleマップで探す",
     mapHint:
-      "{station}駅の近くのお店や公園をGoogleマップで探せます。カテゴリを選ぶと検索を絞れます。",
+      "{station}駅の近くのお店や公園をGoogleマップで探せます。カテゴリを選ぶと、Googleマップが開きます。",
     mapQuery: "{station}駅 周辺 {category}",
   },
 

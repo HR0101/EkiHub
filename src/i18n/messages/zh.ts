@@ -56,6 +56,9 @@ export const zh: Messages = {
   notFound: {
     title: "找不到页面",
     description: "页面可能已移动或删除。请返回首页搜索集合车站。",
+    linkTitle: "此链接无法使用",
+    linkDescription:
+      "链接可能已过期，或网址有误（短链接的有效期为{days}天）。请向分享者索取新链接，或从首页重新搜索。",
   },
 
   nav: {
@@ -100,7 +103,16 @@ export const zh: Messages = {
     },
     submit: "搜索中心车站",
     computing: "搜索中…",
-    stationsError: "无法载入车站数据，请重新载入页面。",
+    stationsError:
+      "无法载入车站数据。请检查网络连接后重试。",
+    noMatch: "没有匹配的车站",
+  },
+
+  error: {
+    retry: "重试",
+    network: "无法连接。请检查网络连接后重试。",
+    timeout: "服务器未在规定时间内响应。请在网络较好的地方重试。",
+    badResponse: "无法处理。请稍后重试。",
   },
 
   steps: {
@@ -119,6 +131,10 @@ export const zh: Messages = {
     failedTitle: "无法显示结果",
     navigation: "结果导航",
     overview: "推荐车站与地图",
+    navRecommended: "推荐",
+    navCompare: "比较",
+    navMap: "地图",
+    navTimes: "所需时间",
     detailsLabel: "查看功能",
     emptyLine1: "输入两个以上的车站后，",
     emptyLine2: "请点击「搜索」。",
@@ -152,6 +168,17 @@ export const zh: Messages = {
     transfer: "换乘 {count} 次",
   },
 
+  departure: {
+    title: "根据集合时间计算出发时间",
+    meetingTime: "集合日期和时间（日本时间）",
+    buffer: "预留时间",
+    leaveAt: "{time} 出发",
+    eventTitle: "集合：{station}",
+    addToCalendar: "添加到日历",
+    failed: "无法创建日程文件。",
+    note: "这是从最近车站出发的大致时间。所需时间为估算值，不含前往车站的时间和实际发车时刻。请通过换乘查询确认列车。",
+  },
+
   ranking: {
     comparisonTitle: "候选车站比较",
     rank: "排名",
@@ -171,11 +198,18 @@ export const zh: Messages = {
     copyFailed: "无法复制",
     share: "分享",
     shareTitle: "EkiHub — 大家的中心车站",
-    shareText: "推荐的集合车站：{name}",
+    shareText: "推荐的集合车站：{name}（平均{minutes}分钟，估算） | EkiHub",
+    shareFailed: "无法分享。请使用“复制链接”。",
     qr: "二维码",
     qrAlt: "打开相同条件的分享链接二维码",
     qrPreparing: "正在生成二维码…",
     qrNote: "用手机扫描即可以相同条件打开。",
+    shortLink: "创建短链接",
+    shortLinkCreating: "正在创建短链接…",
+    shortLinkNote:
+      "创建短链接后，车站、人数等条件会在服务器上保存{days}天。打开链接的人看到的内容与普通链接相同。",
+    shortLinkReady: "已创建短链接。复制、分享和二维码将使用此链接。",
+    shortLinkFailed: "无法创建短链接。“复制链接”和“二维码”仍可使用。",
     copySummary: "复制结果",
     print: "打印",
   },
@@ -193,7 +227,7 @@ export const zh: Messages = {
     },
     openMap: "在Google地图中搜索",
     mapHint:
-      "在Google地图中寻找{station}站附近的地点。选择类别可缩小搜索范围。",
+      "在Google地图中寻找{station}站附近的地点。选择类别即可打开Google地图。",
     mapQuery: "{station}站 附近 {category}",
   },
 

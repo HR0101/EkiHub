@@ -268,6 +268,39 @@
   display: none;
 }
 
+/* 駅一覧を取得できないときの案内。入力欄のすぐ上に出す */
+.home-app .form__notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+  color: var(--danger);
+}
+
+/* 候補一覧と同じ位置に重ね、出ても入力欄の並びがずれないようにする */
+.home-app .input-row__no-match:not(:empty) {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  /* 下に隠れた次の入力欄を、そのままタップできるようにする */
+  pointer-events: none;
+  padding: 10px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--nm-surface);
+  color: var(--text-sub);
+  font-size: 0.875rem;
+}
+
+.home-app .result-actions__error {
+  flex-basis: 100%;
+  color: var(--danger);
+  font-size: 0.875rem;
+}
+
 .home-app .result-card.is-empty {
   background: var(--nm-surface);
 }
@@ -486,7 +519,7 @@
 
 .home-app
   .result-sheet
-  :is(.travel-list, .ranking, .meeting-points, .nearby-spots, .result-service) {
+  :is(.travel-list, .ranking, .departure-plan, .meeting-points, .nearby-spots, .result-service) {
   margin-top: 32px;
   padding-top: 28px;
   border-top: 1px solid var(--border-soft);
@@ -611,13 +644,78 @@
   color: var(--text-sub);
 }
 
-.home-app .nearby-spots > summary .fpanel__title {
+.home-app :is(.nearby-spots, .departure-plan) > summary .fpanel__title {
   margin: 0;
   font-size: 1.05rem;
 }
 
-.home-app .nearby-spots__content {
+.home-app :is(.nearby-spots__content, .departure-plan__content) {
   padding-top: 20px;
+}
+
+.home-app .departure-plan__content {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+
+.home-app .departure-plan__fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  width: 100%;
+}
+
+.home-app .departure-plan__fields label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-sub);
+}
+
+/* 16px 未満にすると、iPhone で入力時に画面が拡大される */
+.home-app .departure-plan__fields :is(input, select) {
+  max-width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 2px solid var(--text-main);
+  border-radius: 6px;
+  background: var(--nm-surface);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.home-app .departure-plan__fields :is(input, select):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.home-app .departure-plan__list {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-app .departure-plan__list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-soft);
+  overflow-wrap: anywhere;
+}
+
+.home-app .departure-plan__list strong {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-app .departure-plan__note {
+  color: var(--text-sub);
+  font-size: 0.875rem;
+  line-height: 1.6;
 }
 
 .home-app .meeting-points .fpanel__head {
@@ -804,11 +902,6 @@
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 5px;
-}
-
-.home-app .result-navigation .result-navigation__edit {
-  display: none;
-  color: var(--accent);
 }
 
 .home-app :is(.travel-list, .ranking) {
@@ -1146,8 +1239,15 @@
     min-height: 48px;
   }
 
-  .home-app .result-navigation .result-navigation__edit {
-    display: inline-flex;
+  /* 指で押しやすい大きさにする */
+  html[data-design] .home-app .toolbar .locale-toggle__option {
+    min-height: 44px;
+  }
+
+  .home-app .leaflet-control-zoom a {
+    width: 44px;
+    height: 44px;
+    line-height: 44px;
   }
 }
 
@@ -1169,8 +1269,26 @@
     padding: 20px;
   }
 
-  .home-app .result-overview .map {
+  .home-app .result-map .map {
     height: 320px;
+  }
+
+  /* 上段に操作、下段に言語切替の2段に収める */
+  .home-app .toolbar .tool-btn {
+    padding-inline: 8px;
+    font-size: 0.875rem;
+  }
+
+  .home-app .toolbar .locale-toggle {
+    display: flex;
+    width: 100%;
+  }
+
+  html .home-app .toolbar .locale-toggle__option {
+    flex: 1 1 auto;
+    padding-inline: 4px;
+    font-size: 0.875rem;
+    white-space: nowrap;
   }
 
   .home-app .hero__title {
@@ -1211,8 +1329,13 @@
   margin: 16px 0;
 }
 
+.home-app .result-recovery__actions {
+  display: grid;
+  gap: 12px;
+}
+
 /* Programmatic focus announces the destination without outlining the whole page. */
-.home-app :is(.result-sheet, .input-workspace):focus {
+.home-app :is(.result-sheet, .result-overview, .input-workspace):focus {
   outline: none;
 }
 
@@ -1302,6 +1425,17 @@
   flex-wrap: wrap;
   gap: 8px;
   padding: 12px 0;
+}
+.home-app .result-actions__note,
+.home-app .result-actions__short-link {
+  flex-basis: 100%;
+  min-width: 0;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.home-app .result-actions__short-link:empty {
+  display: none;
 }
 .home-app .result-actions__secondary .qr-panel {
   flex-basis: 100%;

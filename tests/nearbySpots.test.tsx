@@ -1,23 +1,41 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { NearbySpots } from "@/components/NearbySpots";
 import { LocaleProvider } from "@/i18n/LocaleProvider";
 import type { RankingEntry } from "@/types/ekihub";
-afterEach(() => {cleanup(); vi.unstubAllGlobals();});
-it("opens Maps immediately and changes the search without making API requests", () => {
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+function view(name: string) {
+  return (
+    <LocaleProvider>
+      <NearbySpots station={{ name } as RankingEntry} />
+    </LocaleProvider>
+  );
+}
+
+/** リンク先の地図で検索する言葉 */
+function queryOf(linkName: string) {
+  const link = screen.getByRole("link", { name: linkName, hidden: true });
+  return new URL(link.getAttribute("href")!).searchParams.get("query");
+}
+
+it("カテゴリから直接、選んだ駅の周辺を地図で開ける（通信はしない）", () => {
   const fetch = vi.fn();
   vi.stubGlobal("fetch", fetch);
-  const station = {name:"渋谷", lat:35.658, lng:139.701} as RankingEntry;
-  const {container, rerender} = render(<LocaleProvider><NearbySpots station={station}/></LocaleProvider>);
-  fireEvent.click(screen.getByText("周辺スポット"));
-  const link = screen.getByRole("link", {name:"Googleマップで探す"});
-  const query = () => new URL(link.getAttribute("href")!).searchParams.get("query");
-  expect(query()).toBe("渋谷駅 周辺");
-  fireEvent.click(screen.getByRole("button", {name:"カフェ"}));
-  expect(query()).toBe("渋谷駅 周辺 カフェ");
-  rerender(<LocaleProvider><NearbySpots station={{...station,name:"新宿"}}/></LocaleProvider>);
-  expect(query()).toBe("新宿駅 周辺 カフェ");
+  const { rerender } = render(view("渋谷"));
+  expect(queryOf("カフェ")).toBe("渋谷駅 周辺 カフェ");
+  expect(queryOf("Googleマップで探す")).toBe("渋谷駅 周辺");
+  rerender(view("新宿"));
+  expect(queryOf("カフェ")).toBe("新宿駅 周辺 カフェ");
   expect(fetch).not.toHaveBeenCalled();
-  expect(container.querySelector('[role="status"], [role="alert"], .spot-controls--radius')).toBeNull();
+});
+
+it("同名駅の区別は、地図で通じる言葉の並びに直す", () => {
+  render(view("日吉(神奈川)"));
+  expect(queryOf("カフェ")).toBe("神奈川 日吉駅 周辺 カフェ");
 });

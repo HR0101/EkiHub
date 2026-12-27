@@ -8,6 +8,7 @@
 
 import { create } from "zustand";
 
+import { DEFAULT_BUFFER_MINUTES } from "@/lib/departurePlan";
 import type { CenterResult, Mode, RankingEntry } from "@/types/ekihub";
 
 /** 算出に必要な最低駅数（サーバー側のバリデーションと揃えること） */
@@ -32,6 +33,10 @@ interface EkiHubState {
   resultQuery: string | null;
   /** ランキングから選んでいる駅名。null なら best を見る */
   selectedName: string | null;
+  /** 集合時刻（YYYY-MM-DDTHH:mm、日本時間）。未入力なら空文字 */
+  meetingTime: string;
+  /** 出発時刻の逆算で見込む余裕（分） */
+  bufferMinutes: number;
 
   addRow: () => void;
   removeRow: (id: string) => void;
@@ -44,6 +49,9 @@ interface EkiHubState {
 
   setResult: (result: CenterResult | null, query?: string) => void;
   selectStation: (name: string) => void;
+
+  setMeetingTime: (meetingTime: string) => void;
+  setBufferMinutes: (bufferMinutes: number) => void;
 }
 
 /**
@@ -68,6 +76,8 @@ export const useEkiHubStore = create<EkiHubState>((set, get) => ({
   result: null,
   resultQuery: null,
   selectedName: null,
+  meetingTime: "",
+  bufferMinutes: DEFAULT_BUFFER_MINUTES,
 
   addRow: () => set((state) => ({ rows: [...state.rows, createRow()] })),
 
@@ -94,6 +104,8 @@ export const useEkiHubStore = create<EkiHubState>((set, get) => ({
   setMode: (mode) => set({ mode }),
   setFairnessWeight: (fairnessWeight) => set({ fairnessWeight }),
   setFareWeight: (fareWeight) => set({ fareWeight }),
+  setMeetingTime: (meetingTime) => set({ meetingTime }),
+  setBufferMinutes: (bufferMinutes) => set({ bufferMinutes }),
 
   setResult: (result, query) =>
     set({

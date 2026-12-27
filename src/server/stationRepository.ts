@@ -74,7 +74,7 @@ let railLinesCache: RailLine[] | null = null;
 
 /**
  * 路線ごとの駅の並び（data/rail-lines.json）を返す。
- * 新快速の区間の所要時間の補正に使う。無ければ空配列（補正なし）で続行する。
+ * 駅グラフ（lib/railNetwork.js）を作る元になる。無ければ空配列（近接グラフで代用）で続行する。
  */
 export async function loadRailLines(): Promise<RailLine[]> {
   if (railLinesCache) return railLinesCache;

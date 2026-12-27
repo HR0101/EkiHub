@@ -231,7 +231,7 @@ describe("responsive search workflow", () => {
     mount("results");
     act(() => onSuccess?.(result, request));
     const event = new MouseEvent("click", { bubbles: true, cancelable: true });
-    fireEvent(screen.getByRole("link", { name: "平均所要時間" }), event);
+    fireEvent(screen.getByRole("link", { name: "所要時間" }), event);
     expect(event.defaultPrevented).toBe(true);
     expect(window.location.hash).toBe("");
     expect(scroll).toHaveBeenCalled();
@@ -288,7 +288,8 @@ describe("responsive search workflow", () => {
     act(() => {
       spots.open = true;
     });
-    expect(within(spots).getAllByRole("button").length).toBe(7);
+    // 7つのカテゴリと、絞り込まずに探すリンク
+    expect(within(spots).getAllByRole("link").length).toBe(8);
     expect(
       within(spots).getByRole("link", { name: "Googleマップで探す" }),
     ).toBeDefined();

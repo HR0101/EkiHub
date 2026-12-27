@@ -17,6 +17,7 @@
     "check": "npm run typecheck && npm run lint && npm run test",
     "setup:members": "node scripts/setupMemberAuth.mjs",
     "backup:members": "node --env-file-if-exists=.env.local scripts/backupMembers.mjs",
+    "test:e2e": "playwright test",
     "smoke:members": "node scripts/smokeMemberFlow.mjs",
     "bundle": "node scripts/assembleBundle.mjs"
   },
@@ -28,7 +29,7 @@
     "better-sqlite3": "^13.0.3",
     "express": "^4.19.2",
     "leaflet": "^1.9.4",
-    "next": "^16.2.12",
+    "next": "^16.5.3",
     "next-auth": "^5.0.0-beta.32",
     "qrcode": "^1.5.4",
     "react": "^19.2.8",
@@ -37,7 +38,9 @@
     "zustand": "^5.0.14"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/eslintrc": "^3.3.6",
+    "@playwright/test": "^1.66.1",
     "@testing-library/jest-dom": "^7.0.0",
     "@testing-library/react": "^16.3.2",
     "@types/better-sqlite3": "^9.6.0",
@@ -48,7 +51,7 @@
     "@types/react-dom": "^19.2.4",
     "@vitejs/plugin-react": "^4.7.0",
     "eslint": "^9.39.5",
-    "eslint-config-next": "^16.2.12",
+    "eslint-config-next": "^16.5.3",
     "jsdom": "^27.0.1",
     "kuromoji": "^0.1.2",
     "prettier": "^3.9.6",

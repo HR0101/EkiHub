@@ -19,7 +19,7 @@ export interface ComputeCenterOptions {
   fareWeight?: number;
   /** 経路APIで精緻化する上位件数 */
   refineCount?: number;
-  /** 路線ごとの駅の並び（data/rail-lines.json）。新快速の区間の所要時間を補正する */
+  /** 路線ごとの駅の並び（data/rail-lines.json）。渡すと実際の路線に沿ったグラフで計算する */
   railLines?: RailLine[] | null;
 }
 

@@ -59,6 +59,9 @@ export const ko: Messages = {
   notFound: {
     title: "페이지를 찾을 수 없습니다",
     description: "페이지가 이동되었거나 삭제되었을 수 있습니다. 홈에서 모일 역을 검색하세요.",
+    linkTitle: "이 링크는 사용할 수 없습니다",
+    linkDescription:
+      "기한이 지났거나 URL이 올바르지 않을 수 있습니다(짧은 링크의 유효 기간은 {days}일입니다). 공유한 사람에게 새 링크를 요청하거나 홈에서 검색해 주세요.",
   },
 
   nav: {
@@ -104,7 +107,15 @@ export const ko: Messages = {
     submit: "중심역 검색하기",
     computing: "검색 중…",
     stationsError:
-      "역 데이터를 불러오지 못했습니다. 페이지를 새로고침해 주세요.",
+      "역 데이터를 불러오지 못했습니다. 네트워크 연결을 확인하고 다시 시도해 주세요.",
+    noMatch: "일치하는 역이 없습니다",
+  },
+
+  error: {
+    retry: "다시 시도",
+    network: "연결할 수 없습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.",
+    timeout: "제시간에 응답이 없었습니다. 연결 상태가 좋은 곳에서 다시 시도해 주세요.",
+    badResponse: "처리할 수 없습니다. 잠시 후 다시 시도해 주세요.",
   },
 
   steps: {
@@ -123,6 +134,10 @@ export const ko: Messages = {
     failedTitle: "결과를 표시할 수 없습니다",
     navigation: "결과 탐색",
     overview: "추천역 및 지도",
+    navRecommended: "추천",
+    navCompare: "비교",
+    navMap: "지도",
+    navTimes: "소요 시간",
     detailsLabel: "기능 살펴보기",
     emptyLine1: "역을 2개 이상 입력한 뒤",
     emptyLine2: "“검색하기”를 눌러 주세요.",
@@ -156,6 +171,17 @@ export const ko: Messages = {
     transfer: "환승 {count}회",
   },
 
+  departure: {
+    title: "모이는 시간으로 출발 시간 계산",
+    meetingTime: "모이는 날짜와 시간(일본 시간)",
+    buffer: "여유 시간",
+    leaveAt: "{time} 출발",
+    eventTitle: "모임: {station}",
+    addToCalendar: "캘린더에 추가",
+    failed: "일정 파일을 만들 수 없습니다.",
+    note: "가장 가까운 역에서 출발하는 대략적인 시간입니다. 소요 시간은 추정값이며 역까지의 이동과 실제 열차 시각은 포함하지 않습니다. 환승 안내에서 열차를 확인해 주세요.",
+  },
+
   ranking: {
     comparisonTitle: "후보역 비교",
     rank: "순위",
@@ -175,11 +201,19 @@ export const ko: Messages = {
     copyFailed: "복사할 수 없습니다",
     share: "공유",
     shareTitle: "EkiHub — 모두의 중심역",
-    shareText: "추천 집합역: {name}",
+    shareText: "추천 집합역: {name} (평균 {minutes}분, 추정) | EkiHub",
+    shareFailed: "공유할 수 없습니다. “URL 복사”를 이용해 주세요.",
     qr: "QR",
     qrAlt: "같은 조건으로 여는 공유 링크 QR 코드",
     qrPreparing: "QR 코드를 준비하고 있습니다…",
     qrNote: "휴대폰으로 읽으면 같은 조건으로 열립니다.",
+    shortLink: "짧은 링크 만들기",
+    shortLinkCreating: "짧은 링크를 만드는 중…",
+    shortLinkNote:
+      "짧은 링크를 만들면 역 이름과 인원 등의 조건이 서버에 {days}일 동안 저장됩니다. 링크를 연 사람은 기존 공유 URL과 같은 내용을 볼 수 있습니다.",
+    shortLinkReady: "짧은 링크를 만들었습니다. 복사, 공유, QR에 이 링크를 사용합니다.",
+    shortLinkFailed:
+      "짧은 링크를 만들 수 없습니다. “URL 복사”와 “QR”은 그대로 사용할 수 있습니다.",
     copySummary: "결과 복사",
     print: "인쇄",
   },
@@ -197,7 +231,7 @@ export const ko: Messages = {
     },
     openMap: "Google 지도에서 검색",
     mapHint:
-      "Google 지도에서 {station}역 근처 장소를 찾을 수 있습니다. 카테고리를 선택하면 검색 범위를 좁힐 수 있습니다.",
+      "Google 지도에서 {station}역 근처 장소를 찾을 수 있습니다. 카테고리를 선택하면 Google 지도가 열립니다.",
     mapQuery: "{station}역 근처 {category}",
   },
 

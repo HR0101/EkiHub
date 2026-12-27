@@ -60,6 +60,9 @@ export const en: Messages = {
   notFound: {
     title: "Page not found",
     description: "The page may have moved or been removed. Return home to search for a meeting station.",
+    linkTitle: "This link does not work",
+    linkDescription:
+      "It may have expired, or the URL may be incorrect. Short links last {days} days. Ask the sender for a new link, or search from the home page.",
   },
 
   nav: {
@@ -104,7 +107,16 @@ export const en: Messages = {
     },
     submit: "Find the midpoint station",
     computing: "Searching…",
-    stationsError: "Could not load station data. Please reload the page.",
+    stationsError:
+      "Could not load station data. Check your connection and try again.",
+    noMatch: "No matching stations",
+  },
+
+  error: {
+    retry: "Try again",
+    network: "Could not connect. Check your internet connection and try again.",
+    timeout: "The server took too long to respond. Try again with a better connection.",
+    badResponse: "Something went wrong. Please try again in a little while.",
   },
 
   steps: {
@@ -123,6 +135,10 @@ export const en: Messages = {
     failedTitle: "Unable to load results",
     navigation: "Result navigation",
     overview: "Station & map",
+    navRecommended: "Top pick",
+    navCompare: "Compare",
+    navMap: "Map",
+    navTimes: "Times",
     detailsLabel: "Explore features",
     emptyLine1: "Enter at least two stations,",
     emptyLine2: "then press Search.",
@@ -156,6 +172,17 @@ export const en: Messages = {
     transfer: "{count} transfers",
   },
 
+  departure: {
+    title: "Work out departure times",
+    meetingTime: "Meeting date and time (Japan time)",
+    buffer: "Extra time",
+    leaveAt: "Leave at {time}",
+    eventTitle: "Meet at {station}",
+    addToCalendar: "Add to calendar",
+    failed: "Could not create the calendar file.",
+    note: "Approximate times to depart from each nearest station. Travel times are estimates and do not include getting to the station or actual train schedules. Check a journey planner for trains.",
+  },
+
   ranking: {
     comparisonTitle: "Compare stations",
     rank: "Rank",
@@ -175,11 +202,20 @@ export const en: Messages = {
     copyFailed: "Could not copy",
     share: "Share",
     shareTitle: "EkiHub — the midpoint station",
-    shareText: "Suggested meeting station: {name}",
+    shareText: "Suggested meeting station: {name} (avg. {minutes} min, estimated) | EkiHub",
+    shareFailed: "Could not share. Use “Copy URL” instead.",
     qr: "QR",
     qrAlt: "QR code for the shareable link",
     qrPreparing: "Preparing the QR code…",
     qrNote: "Scan with a phone to open the same conditions.",
+    shortLink: "Create short link",
+    shortLinkCreating: "Creating short link…",
+    shortLinkNote:
+      "Creating a short link stores your conditions (stations and number of people) on our server for {days} days. Anyone who opens it sees the same details as with the regular URL.",
+    shortLinkReady:
+      "Short link created. Copy, Share and QR now use this link.",
+    shortLinkFailed:
+      "Could not create a short link. “Copy URL” and “QR” still work.",
     copySummary: "Copy result",
     print: "Print",
   },
@@ -197,7 +233,7 @@ export const en: Messages = {
     },
     openMap: "Search Google Maps",
     mapHint:
-      "Find places near {station} Station on Google Maps. Select a category to narrow your search.",
+      "Find places near {station} Station on Google Maps. Select a category to open Google Maps.",
     mapQuery: "{category} near {station} Station",
   },
 

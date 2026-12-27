@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { LocaleProvider } from "@/i18n/LocaleProvider";
+import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
 import { SiteMotion } from "@/components/SiteMotion";
 
 /**
@@ -31,7 +32,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <LocaleProvider><SiteMotion />{children}</LocaleProvider>
+      <LocaleProvider>
+        <SiteMotion />
+        <ServiceWorkerRegistration />
+        {children}
+      </LocaleProvider>
     </QueryClientProvider>
   );
 }

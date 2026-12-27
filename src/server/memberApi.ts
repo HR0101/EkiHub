@@ -9,18 +9,17 @@ export class MemberApiError extends Error {
     super(message);
   }
 }
+/** 他のサイトの画面から書き込ませない */
+export function requireSameOrigin(request: Request): void {
+  const expectedOrigin = new URL(process.env.AUTH_URL || request.url).origin;
+  if (request.headers.get("origin") !== expectedOrigin)
+    throw new MemberApiError("この操作はEkiHubの画面から行ってください。", 403);
+}
 export async function requireMember(
   request: Request,
   mutate = false,
 ): Promise<string> {
-  if (mutate) {
-    const expectedOrigin = new URL(process.env.AUTH_URL || request.url).origin;
-    if (request.headers.get("origin") !== expectedOrigin)
-      throw new MemberApiError(
-        "この操作はEkiHubの画面から行ってください。",
-        403,
-      );
-  }
+  if (mutate) requireSameOrigin(request);
   if (!isAuthConfigured())
     throw new MemberApiError("会員ログインは準備中です。", 503);
   const session = await auth();
