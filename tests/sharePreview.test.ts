@@ -1,8 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { generateMetadata } from "../app/results/page";
 import { POST } from "../app/api/center/route";
+import { MAX_CLIENT_STATIONS_PER_MINUTE } from "@/server/centerSearch";
 import type { CenterResult } from "@/types/ekihub";
+
+/** ページを開いた人の接続元。テストごとに差し替える */
+const visitor = vi.hoisted(() => ({ headers: new Headers() }));
+vi.mock("next/headers", () => ({ headers: async () => visitor.headers }));
+beforeEach(() => {
+  visitor.headers = new Headers();
+});
 
 const conditions = {
   o: "西馬込,光が丘,船橋",
@@ -32,6 +40,24 @@ async function searchByApi(): Promise<CenterResult> {
   );
   return (await response.json()) as CenterResult;
 }
+
+describe("プレビューの計算の制限", () => {
+  it("開きすぎた接続元には共通の内容を返し、ページは断らない", async () => {
+    // 計算の回数を抑えるため、プレビューを作れる最大の駅数で枠を使う
+    const stationCount = 20;
+    const manyStations = { ...conditions, o: Array(stationCount).fill("新宿").join(","), people: "1" };
+    visitor.headers = new Headers({ "CF-Connecting-IP": "192.0.2.1" });
+    for (let used = 0; used < MAX_CLIENT_STATIONS_PER_MINUTE; used += stationCount)
+      expect((await metadataFor(manyStations)).openGraph).toBeDefined();
+    const limited = await metadataFor(conditions);
+    expect(limited.openGraph).toBeUndefined();
+    // 最寄駅の入ったURLなので、制限中も検索エンジンには載せない
+    expect(limited.robots).toEqual({ index: false, follow: true });
+
+    visitor.headers = new Headers({ "CF-Connecting-IP": "192.0.2.2" });
+    expect((await metadataFor(conditions)).openGraph).toBeDefined();
+  });
+});
 
 describe("共有リンクのプレビュー", () => {
   it("画面と同じ候補駅・平均所要時間を出す", async () => {

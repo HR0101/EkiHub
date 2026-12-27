@@ -11,6 +11,7 @@ import { parseShareParams } from "@/lib/shareUrl";
 import {
   DEFAULT_FAIRNESS_WEIGHT,
   DEFAULT_FARE_WEIGHT,
+  canPreview,
   resolveOrigins,
   searchCenter,
 } from "@/server/centerSearch";
@@ -30,9 +31,13 @@ export interface SharePreview {
   averageMinutes: number;
 }
 
-/** 共有リンクの条件から、プレビューに出す駅を求める。出せないときは null */
+/**
+ * 共有リンクの条件から、プレビューに出す駅を求める。出せないときは null。
+ * headers は、接続元ごとの使いすぎを防ぐために使う。
+ */
 export async function loadSharePreview(
   search: string,
+  headers: Headers,
 ): Promise<SharePreview | null> {
   const params = parseShareParams(search);
   if (!params || params.origins.length > MAX_PREVIEW_ORIGINS) return null;
@@ -40,6 +45,7 @@ export async function loadSharePreview(
   try {
     const { originStations, unknown } = await resolveOrigins(params.origins);
     if (unknown.length > 0 || originStations.length < 2) return null;
+    if (!canPreview(headers, originStations.length)) return null;
 
     const { best, ranking } = await searchCenter({
       originStations,

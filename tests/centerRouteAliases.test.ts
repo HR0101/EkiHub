@@ -2,7 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST } from "../app/api/center/route";
 import { computeCenterStation } from "../lib/centerLogic.js";
-import { MAX_ORIGINS, MAX_PEOPLE } from "@/server/centerSearch";
+import {
+  MAX_CLIENT_STATIONS_PER_MINUTE,
+  MAX_ORIGINS,
+  MAX_PEOPLE,
+  MAX_SEARCH_STATIONS_PER_MINUTE,
+  createUsageLimiter,
+  searchCenter,
+} from "@/server/centerSearch";
 import { loadStationIndex, loadStations } from "@/server/stationRepository";
 import type { Station } from "@/types/ekihub";
 
@@ -104,5 +111,98 @@ describe("計算を始める前に断る入力", () => {
   it("上限ちょうどの駅数・人数は受け付ける", async () => {
     expect((await POST(request(Array(MAX_ORIGINS).fill("新宿")))).status).toBe(200);
     expect((await postPeople(`[${MAX_PEOPLE},1]`)).status).toBe(200);
+  });
+});
+
+describe("使用量の数え方", () => {
+  it("合計が上限を超える分だけを断り、断った分は数えない", () => {
+    let time = 0;
+    const limiter = createUsageLimiter([{ windowMs: 1000, max: 10 }], () => time);
+    expect(limiter.consume("a", 8)).toBe(true);
+    expect(limiter.consume("a", 3)).toBe(false);
+    expect(limiter.consume("a", 2)).toBe(true);
+    expect(limiter.consume("b", 10)).toBe(true);
+    time = 1000;
+    expect(limiter.consume("a", 10)).toBe(true);
+  });
+});
+
+describe("検索の制限", () => {
+  const MINUTE_MS = 60_000;
+  let startAt = Date.now();
+  /** 上限いっぱいの駅数の検索を1回送る */
+  const search = (ip: string, count = MAX_ORIGINS) => {
+    const sent = request(Array(count).fill("新宿"));
+    sent.headers.set("CF-Connecting-IP", ip);
+    return POST(sent);
+  };
+
+  beforeEach(() => {
+    // ほかのテストで数えた分が残らないよう、1分以上ずつ離れた時刻から始める
+    startAt += 10 * MINUTE_MS;
+    vi.useFakeTimers({ toFake: ["Date"], now: startAt });
+    return () => vi.useRealTimers();
+  });
+
+  it("1つの接続元が使いすぎると計算せずに断り、1分たてば戻る", async () => {
+    for (let used = 0; used < MAX_CLIENT_STATIONS_PER_MINUTE; used += MAX_ORIGINS)
+      expect((await search("192.0.2.1")).status).toBe(200);
+
+    vi.mocked(computeCenterStation).mockClear();
+    const limited = await search("192.0.2.1", 2);
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get("Retry-After")).toBe("60");
+    expect((await limited.json()).error).toEqual(expect.any(String));
+    expect(computeCenterStation).not.toHaveBeenCalled();
+
+    expect((await search("192.0.2.2", 2)).status).toBe(200);
+    vi.setSystemTime(Date.now() + MINUTE_MS);
+    expect((await search("192.0.2.1", 2)).status).toBe(200);
+  });
+
+  it("接続元を変えながら送られても、全体の上限で止める", async () => {
+    const allowed = MAX_SEARCH_STATIONS_PER_MINUTE / MAX_ORIGINS;
+    for (let index = 0; index < allowed; index++)
+      expect((await search(`198.51.100.${index}`)).status).toBe(200);
+    expect((await search("203.0.113.1", 2)).status).toBe(429);
+  });
+});
+
+describe("検索の順番待ち", () => {
+  const input = {
+    originStations: [{ ...SHINJUKU, people: 1 }],
+    mode: "A" as const,
+    fairnessWeight: 0.6,
+    fareWeight: 0,
+    routeProvider: null,
+  };
+
+  it("検索の合間に、ほかの処理へ順番を渡す", async () => {
+    const order: string[] = [];
+    vi.mocked(computeCenterStation).mockImplementation(async () => {
+      order.push("検索");
+      return {} as Awaited<ReturnType<typeof computeCenterStation>>;
+    });
+    const searches = Promise.all([searchCenter(input), searchCenter(input)]);
+    const other = new Promise<void>((resolve) => {
+      const waitForFirst = () => {
+        if (order.length === 0) return void setImmediate(waitForFirst);
+        order.push("ほかの処理");
+        resolve();
+      };
+      setImmediate(waitForFirst);
+    });
+    await Promise.all([searches, other]);
+    expect(order).toEqual(["検索", "ほかの処理", "検索"]);
+  });
+
+  it("1件が失敗しても、次の検索は続ける", async () => {
+    vi.mocked(computeCenterStation).mockRejectedValueOnce(new Error("失敗"));
+    const [failed, next] = await Promise.allSettled([
+      searchCenter(input),
+      searchCenter(input),
+    ]);
+    expect(failed.status).toBe("rejected");
+    expect(next.status).toBe("fulfilled");
   });
 });
