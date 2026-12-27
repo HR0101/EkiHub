@@ -2,14 +2,14 @@ import { buildShareQuery, parseShareParams } from "@/lib/shareUrl";
 import {
   DEFAULT_FAIRNESS_WEIGHT,
   DEFAULT_FARE_WEIGHT,
+  MAX_ORIGINS,
+  MAX_PEOPLE,
   resolveOrigins,
 } from "@/server/centerSearch";
 import { MemberApiError } from "@/server/memberApi";
 import { body, station, text } from "@/server/workspaceValidation";
 
-/** 1つのリンクに入れられる駅数・人数・文字数の上限 */
-const MAX_ORIGINS = 50;
-const MAX_PEOPLE = 999;
+/** 1つのリンクに入れられる文字数の上限 */
 const MAX_QUERY_LENGTH = 16_000;
 
 /**

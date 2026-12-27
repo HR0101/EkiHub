@@ -3,6 +3,8 @@ import { makeProviderFromEnv } from "../../../lib/routeProvider.js";
 import {
   DEFAULT_FAIRNESS_WEIGHT,
   DEFAULT_FARE_WEIGHT,
+  MAX_ORIGINS,
+  MAX_PEOPLE,
   resolveOrigins,
   searchCenter,
 } from "@/server/centerSearch";
@@ -25,6 +27,35 @@ function clampWeight(value: unknown, fallback: number): number {
   return typeof value === "number" && value >= 0 && value <= 1 ? value : fallback;
 }
 
+/** 入力の誤りを、直し方がわかる文言とともに返す */
+function badRequest(error: string, unknown?: string[]): Response {
+  return Response.json({ error, ...(unknown && { unknown }) } satisfies ApiError, {
+    status: 400,
+  });
+}
+
+/** 本文を読む。JSON のオブジェクトでなければ null */
+async function readBody(request: Request): Promise<Partial<CenterRequest> | null> {
+  try {
+    const body: unknown = await request.json();
+    return body && typeof body === "object" ? body : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 人数の一覧が使えるか。省略したときは全員1人として扱う */
+function isValidPeopleCounts(value: unknown, length: number): boolean {
+  if (value === undefined || value === null) return true;
+  return (
+    Array.isArray(value) &&
+    value.length === length &&
+    value.every(
+      (people) => Number.isInteger(people) && people >= 1 && people <= MAX_PEOPLE,
+    )
+  );
+}
+
 /**
  * 入力中の先行準備。POST と同じモジュールでグラフのキャッシュを温める。
  * グラフのキャッシュは駅配列と路線データの組ごとなので、POST（computeCenterStation）と
@@ -43,14 +74,18 @@ export async function GET(): Promise<Response> {
 /** 中心駅算出API */
 export async function POST(request: Request): Promise<Response> {
   try {
-    const body = (await request.json()) as Partial<CenterRequest>;
+    const body = await readBody(request);
+    if (!body) return badRequest("入力内容を確認してください.");
     const { origins, mode, weight, fareWeight, peopleCounts } = body;
 
     if (!Array.isArray(origins) || origins.length < 2) {
-      return Response.json(
-        { error: "最寄駅を2駅以上入力してください." } satisfies ApiError,
-        { status: 400 }
-      );
+      return badRequest("最寄駅を2駅以上入力してください.");
+    }
+    if (origins.length > MAX_ORIGINS) {
+      return badRequest(`最寄駅は${MAX_ORIGINS}駅までにしてください.`);
+    }
+    if (!isValidPeopleCounts(peopleCounts, origins.length)) {
+      return badRequest(`人数は1〜${MAX_PEOPLE}人の整数で入力してください.`);
     }
 
     const safeMode: Mode = mode === "A" ? "A" : "B";
@@ -65,19 +100,10 @@ export async function POST(request: Request): Promise<Response> {
     );
 
     if (unknown.length > 0) {
-      return Response.json(
-        {
-          error: "登録されていない駅名があります: " + unknown.join("、"),
-          unknown,
-        } satisfies ApiError,
-        { status: 400 }
-      );
+      return badRequest("登録されていない駅名があります: " + unknown.join("、"), unknown);
     }
     if (originStations.length < 2) {
-      return Response.json(
-        { error: "有効な最寄駅を2駅以上入力してください." } satisfies ApiError,
-        { status: 400 }
-      );
+      return badRequest("有効な最寄駅を2駅以上入力してください.");
     }
 
     const result = await searchCenter({
