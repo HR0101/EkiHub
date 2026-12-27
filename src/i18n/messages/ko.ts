@@ -187,7 +187,7 @@ export const ko: Messages = {
     copyFailed: "복사할 수 없습니다",
     share: "공유",
     shareTitle: "EkiHub — 모두의 중심역",
-    shareText: "추천 집합역: {name}",
+    shareText: "추천 집합역: {name} (평균 {minutes}분, 추정) | EkiHub",
     shareFailed: "공유할 수 없습니다. “URL 복사”를 이용해 주세요.",
     qr: "QR",
     qrAlt: "같은 조건으로 여는 공유 링크 QR 코드",

@@ -47,6 +47,11 @@ const nextConfig: NextConfig = {
   },
   reactStrictMode: true,
 
+  // 共有リンクのプレビューを読むクローラーは JavaScript を実行しない。
+  // Next.js は知らないクローラーへメタデータを後から流し込むため、
+  // 誰に対しても最初の HTML の head に入れておく。
+  htmlLimitedBots: /.*/,
+
   // 旧 server.js のセキュリティヘッダをそのまま引き継ぐ
   async headers() {
     const isDev = process.env.NODE_ENV !== "production";

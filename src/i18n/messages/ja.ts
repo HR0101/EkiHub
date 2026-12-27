@@ -192,7 +192,7 @@ export const ja = {
     copyFailed: "コピーできません",
     share: "共有",
     shareTitle: "EkiHub — みんなの中心駅",
-    shareText: "集合駅の候補: {name}",
+    shareText: "集合駅の候補: {name}（平均{minutes}分・推定） | EkiHub",
     shareFailed: "共有できませんでした。「URLをコピー」をお使いください。",
     qr: "QR",
     qrAlt: "この条件を開く共有リンクのQRコード",

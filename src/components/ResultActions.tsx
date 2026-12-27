@@ -89,7 +89,10 @@ export function ResultActions({ station }: Props) {
     try {
       await navigator.share({
         title: t("actions.shareTitle"),
-        text: t("actions.shareText", { name: station.name }),
+        text: t("actions.shareText", {
+          name: station.name,
+          minutes: station.averageMinutes,
+        }),
         url: currentShareUrl(),
       });
     } catch (error) {

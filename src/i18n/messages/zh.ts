@@ -184,7 +184,7 @@ export const zh: Messages = {
     copyFailed: "无法复制",
     share: "分享",
     shareTitle: "EkiHub — 大家的中心车站",
-    shareText: "推荐的集合车站：{name}",
+    shareText: "推荐的集合车站：{name}（平均{minutes}分钟，估算） | EkiHub",
     shareFailed: "无法分享。请使用“复制链接”。",
     qr: "二维码",
     qrAlt: "打开相同条件的分享链接二维码",
