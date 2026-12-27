@@ -72,8 +72,22 @@
         document.getElementById("retry").textContent = retry;
       }
       document.getElementById("retry").addEventListener("click", () => location.reload());
-      // つながったら、開こうとしていたページを自動で開く
-      window.addEventListener("online", () => location.reload());
+
+      // つながったら、開こうとしていたページを自動で開く。
+      // online の通知は実際に通信できるより先に届くことがあり、そのまま読み込み直すと
+      // この案内に戻って止まってしまう。サーバーに届くのを確かめてから読み込み直す。
+      const CHECK_INTERVAL_MS = 3000;
+      async function reopenIfConnected() {
+        if (!navigator.onLine || document.hidden) return;
+        try {
+          const response = await fetch("/api/health", { cache: "no-store" });
+          if (response.ok) location.reload();
+        } catch {
+          // まだ通信できない。次の確認を待つ
+        }
+      }
+      window.addEventListener("online", reopenIfConnected);
+      setInterval(reopenIfConnected, CHECK_INTERVAL_MS);
     </script>
   </body>
 </html>

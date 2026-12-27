@@ -10,7 +10,7 @@
  * （消すだけだと、登録済みの端末に古い Service Worker が残る）。
  */
 const CACHE_PREFIX = "ekihub-offline-";
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
 const OFFLINE_URL = "/offline.html";
 
 async function saveOfflinePage() {

@@ -218,8 +218,16 @@ test("オフラインで開くと案内を出し、つながると元のペー�
   await context.setOffline(true);
   await page.goto(RESULTS_PATH);
   await expect(page.getByRole("heading", { name: "オフラインです" })).toBeVisible();
+
+  // 「つながった」と通知された直後は、まだ通信できないことがある
+  let checks = 0;
+  await page.route("**/api/health", (route) =>
+    checks++ === 0 ? route.abort() : route.fallback(),
+  );
   await context.setOffline(false);
-  await expect(stationName(page)).toBeVisible();
+  // 案内ページは3秒ごとに確かめ直すので、その分だけ長く待つ
+  await expect(stationName(page)).toBeVisible({ timeout: 15_000 });
+  expect(checks).toBeGreaterThan(1);
 
   // 端末に残すのは案内ページだけで、検索結果などは残さない
   const saved = await page.evaluate(async () => {
