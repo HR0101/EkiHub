@@ -94,7 +94,19 @@ MEMBER_DATABASE_PATH=/absolute/path/members.sqlite npm run backup:members -- /se
 MEMBER_DATABASE_PATH=/absolute/path/members.sqlite ./node scripts/backupMembers.mjs /secure/backups/members-20261023.sqlite
 ```
 
-本番では毎日とデプロイ前にバックアップを取得し、別の保存先にも保管してください。保存期限に達したバックアップは管理者が削除してください。バックアップには削除前のグループ情報が含まれる場合があります。
+### デプロイ時の自動バックアップ
+
+本番へのデプロイでは、アプリを入れ替える前に、会員データを `$HOME/ekihub-app/member-backups/members-<日時（UTC）>.sqlite` へ自動で保存します。取得や検証に失敗すると、稼働中のアプリを入れ替えずにデプロイを止めます。
+
+保存後に、新しい10件より古いものと、90日を過ぎたものを削除します。削除はデプロイ時にだけ行うため、デプロイの間隔が空くと90日を過ぎても残ります。同じことを手動で行うには、配布先ディレクトリで次を実行します。
+
+```sh
+MEMBER_DATABASE_PATH=/absolute/path/members.sqlite ./node scripts/backupMembers.mjs --rotate /secure/backups
+```
+
+自動バックアップは**本番と同じサーバーの中**にあり、サーバーやディスクの故障には備えられません。また、デプロイしない日は取得しません。毎日の取得と、別の保存先での保管を別途設定してください。手動で名前を付けたバックアップは自動では消えないため、管理者が削除してください。バックアップには削除前のグループ情報が含まれる場合があります。
+
+### 復元
 
 復元時はアプリを停止し、現行のDB・`-wal`・`-shm`ファイルを別ディレクトリへ退避してから、検証済みのバックアップを `MEMBER_DATABASE_PATH` のパスへ配置します。DBの権限は600、親ディレクトリは700に設定し、アプリを再起動して本人のグループを確認します。稼働中のDBだけをファイルコピーで上書きしないでください。
 
@@ -105,7 +117,7 @@ MEMBER_DATABASE_PATH=/absolute/path/members.sqlite ./node scripts/backupMembers.
 - Google Cloudで本番用OAuthクライアントと `https://ekihub.jp/api/auth/callback/google` を登録する。
 - 同意画面のホームページ・プライバシー・利用規約とドメインを設定し、公開対象を確認する。Googleから同意・審査を求められた場合は所有者が確認する。
 - GitHub Actions Secretsへ本番用の3つの認証情報を登録する。ローカルの秘密値を公開ファイルへコピーしない。
-- 同梱Nodeの起動と永続DB保存先を確認し、バックアップの定期実行を設定する。
+- 同梱Nodeの起動と永続DB保存先を確認し、バックアップの毎日の実行と、別の場所への保管を設定する（デプロイ時の取得は自動）。
 - デプロイ後、HTTPSの本番URLでログイン・保存・ログアウト・再ログインを確認する。
 
 デプロイは、OAuth Secretsが不足している場合やVMでSQLiteのネイティブモジュールが起動できない場合、稼働中リリースを交換する前に停止します。CIでは型チェック・Lint・テストを実行します。

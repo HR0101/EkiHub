@@ -3,7 +3,7 @@ import { spawn, execFile } from "node:child_process";
 import { promisify } from "node:util";
 import Database from "better-sqlite3";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import assert from "node:assert/strict";
@@ -220,10 +220,15 @@ try {
   assert.equal(exported.history[0].id, history.id);
 
   // Exercise the actual backup command while both repositories are active.
-  const backupPath = join(directory, "backup.sqlite");
+  // デプロイと同じ呼び方（--rotate）で試す
+  const backupDirectory = join(directory, "backups");
   await promisify(execFile)(
     bundledNode,
-    [".next/standalone/scripts/backupMembers.mjs", backupPath],
+    [
+      ".next/standalone/scripts/backupMembers.mjs",
+      "--rotate",
+      backupDirectory,
+    ],
     {
       env: {
         ...runtimeEnv,
@@ -231,7 +236,11 @@ try {
       },
     },
   );
-  const backup = new Database(backupPath, { readonly: true });
+  const backupNames = readdirSync(backupDirectory);
+  assert.equal(backupNames.length, 1);
+  const backup = new Database(join(backupDirectory, backupNames[0]), {
+    readonly: true,
+  });
   try {
     assert.equal(backup.pragma("integrity_check", { simple: true }), "ok");
     for (const table of ["member_groups", "workspaces", "member_history"])

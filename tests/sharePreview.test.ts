@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { generateMetadata } from "../app/results/page";
 import { POST } from "../app/api/center/route";
-import { MAX_CLIENT_STATIONS_PER_MINUTE } from "@/server/centerSearch";
+import { canPreview } from "@/server/centerSearch";
 import type { CenterResult } from "@/types/ekihub";
 
 /** ページを開いた人の接続元。テストごとに差し替える */
@@ -43,12 +43,10 @@ async function searchByApi(): Promise<CenterResult> {
 
 describe("プレビューの計算の制限", () => {
   it("開きすぎた接続元には共通の内容を返し、ページは断らない", async () => {
-    // 計算の回数を抑えるため、プレビューを作れる最大の駅数で枠を使う
-    const stationCount = 20;
-    const manyStations = { ...conditions, o: Array(stationCount).fill("新宿").join(","), people: "1" };
     visitor.headers = new Headers({ "CF-Connecting-IP": "192.0.2.1" });
-    for (let used = 0; used < MAX_CLIENT_STATIONS_PER_MINUTE; used += stationCount)
-      expect((await metadataFor(manyStations)).openGraph).toBeDefined();
+    expect((await metadataFor(conditions)).openGraph).toBeDefined();
+    // 残りの枠を使い切る。実際に計算すると時間がかかるので、数えるだけにする
+    while (canPreview(visitor.headers, 1));
     const limited = await metadataFor(conditions);
     expect(limited.openGraph).toBeUndefined();
     // 最寄駅の入ったURLなので、制限中も検索エンジンには載せない
