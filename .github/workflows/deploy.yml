@@ -11,6 +11,14 @@ on:
   # push なしで main を再デプロイするための手動実行口
   workflow_dispatch:
 
+# main の実行は1つずつ、push した順に進める。同時に動くと、古いコミットが後から
+# 本番を上書きしたり、片方の後片付けがもう片方のSSH許可を消したりする。
+# main 以外は実行ごとに別の名前にして、これまでどおり並行で動かす。
+concurrency:
+  group: deploy-${{ github.ref_name == 'main' && 'production' || github.run_id }}
+  # 途中で止めると、サーバーの入れ替えやSSH許可の後片付けが中途半端に終わる
+  cancel-in-progress: false
+
 env:
   # ビルド成果物を1ファイルにまとめて運ぶ
   BUNDLE: ekihub-standalone.tar.gz
@@ -19,8 +27,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
           cache: npm
@@ -40,8 +48,8 @@ jobs:
     if: github.event_name == 'pull_request' || github.ref_name == 'Test'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
           cache: npm
@@ -59,8 +67,8 @@ jobs:
     if: github.ref_name == 'main'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
           cache: npm
@@ -143,7 +151,7 @@ jobs:
             "${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_HOST }}:/tmp/$BUNDLE"
 
       - name: Swap in and restart
-        uses: appleboy/ssh-action@v1.2.0
+        uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17 # v1.2.0
         env:
           ODPT_TOKEN: ${{ secrets.ODPT_TOKEN }}
           BUNDLE: ekihub-standalone.tar.gz
