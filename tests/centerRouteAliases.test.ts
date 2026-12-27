@@ -1,7 +1,8 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST } from "../app/api/center/route";
 import { computeCenterStation } from "../lib/centerLogic.js";
+import { MAX_ORIGINS, MAX_PEOPLE } from "@/server/centerSearch";
 import { loadStationIndex, loadStations } from "@/server/stationRepository";
 import type { Station } from "@/types/ekihub";
 
@@ -70,4 +71,38 @@ it("読み替え表にも無い駅名は 400 を返す", async () => {
   const response = await POST(request(["存在しない駅", "新宿"]));
   expect(response.status).toBe(400);
   expect((await response.json()).unknown).toEqual(["存在しない駅"]);
+});
+
+/** 本文をそのまま送ったときの応答 */
+const postRaw = (body: string) =>
+  POST(new Request("http://localhost/api/center", { method: "POST", body }));
+const postPeople = (peopleCounts: string, origins = '["新宿","日吉"]') =>
+  postRaw(`{"origins":${origins},"peopleCounts":${peopleCounts}}`);
+
+describe("計算を始める前に断る入力", () => {
+  beforeEach(() => vi.mocked(computeCenterStation).mockClear());
+
+  it.each([
+    ["不正なJSON", () => postRaw("{bad-json")],
+    ["空の本文", () => postRaw("")],
+    ["null", () => postRaw("null")],
+    ["駅が多すぎる", () => POST(request(Array(MAX_ORIGINS + 1).fill("新宿")))],
+    ["巨大な人数", () => postPeople("[1e308,1e308]")],
+    ["数にできない人数", () => postPeople("[1e999,1]")],
+    ["上限を超えた人数", () => postPeople(`[${MAX_PEOPLE + 1},1]`)],
+    ["小数の人数", () => postPeople("[1.5,1]")],
+    ["0人", () => postPeople("[0,1]")],
+    ["駅の数と合わない人数", () => postPeople("[1]")],
+    ["一覧でない人数", () => postPeople("3")],
+  ])("%s", async (_, send) => {
+    const response = await send();
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toEqual(expect.any(String));
+    expect(computeCenterStation).not.toHaveBeenCalled();
+  });
+
+  it("上限ちょうどの駅数・人数は受け付ける", async () => {
+    expect((await POST(request(Array(MAX_ORIGINS).fill("新宿")))).status).toBe(200);
+    expect((await postPeople(`[${MAX_PEOPLE},1]`)).status).toBe(200);
+  });
 });

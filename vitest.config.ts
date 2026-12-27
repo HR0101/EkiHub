@@ -17,7 +17,7 @@ export default defineConfig({
     execArgv: needsRequireModuleFlag ? ["--experimental-require-module"] : [],
     globals: true,
     // 移行前の実装と、ブラウザを立ち上げる旧スモークテストは対象外
-    include: ["tests/**/*.test.{ts,tsx}", "src/**/*.test.{ts,tsx}"],
+    include: ["tests/**/*.test.{js,ts,tsx}", "src/**/*.test.{ts,tsx}"],
     exclude: ["node_modules", ".next", "legacy", "scripts"],
   },
   resolve: {

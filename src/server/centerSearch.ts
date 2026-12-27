@@ -14,6 +14,14 @@ import type { Mode, RenamedOrigin, Station } from "@/types/ekihub";
 export const DEFAULT_FAIRNESS_WEIGHT = 0.6;
 export const DEFAULT_FARE_WEIGHT = 0;
 
+/**
+ * 1回の検索で受け付ける駅数と、1駅あたりの人数の上限。
+ * 駅ごとに全国の駅への経路を求めるため、駅数に比例して時間とメモリを使う。
+ * 1,000駅だと約1.3GBになり、メモリの小さい本番サーバーが止まる（50駅なら約0.3秒）。
+ */
+export const MAX_ORIGINS = 50;
+export const MAX_PEOPLE = 999;
+
 /** ランキングに残す件数と、経路APIで精緻化する件数 */
 const TOP_N = 8;
 const REFINE_COUNT = 8;
