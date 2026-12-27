@@ -1,5 +1,8 @@
 import { memberError, memberJson, requireSameOrigin } from "@/server/memberApi";
-import { shareLinkRepository } from "@/server/shareLinkRepository";
+import {
+  limitShareLinkClient,
+  shareLinkRepository,
+} from "@/server/shareLinkRepository";
 import { validatedShareQuery } from "@/server/shareLinkValidation";
 
 export const runtime = "nodejs";
@@ -9,6 +12,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request): Promise<Response> {
   try {
     requireSameOrigin(request);
+    limitShareLinkClient(request);
     const query = await validatedShareQuery(request);
     return memberJson(
       { id: shareLinkRepository().create(query) },
