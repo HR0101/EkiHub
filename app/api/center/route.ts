@@ -5,6 +5,7 @@ import {
   DEFAULT_FARE_WEIGHT,
   MAX_ORIGINS,
   MAX_PEOPLE,
+  canSearch,
   resolveOrigins,
   searchCenter,
 } from "@/server/centerSearch";
@@ -32,6 +33,16 @@ function badRequest(error: string, unknown?: string[]): Response {
   return Response.json({ error, ...(unknown && { unknown }) } satisfies ApiError, {
     status: 400,
   });
+}
+
+/** 使いすぎを断る。直近1分間で数えるので、時間をおけばまた使える */
+function tooManySearches(): Response {
+  return Response.json(
+    {
+      error: "検索が混み合っています。1分ほどおいてから、もう一度お試しください。",
+    } satisfies ApiError,
+    { status: 429, headers: { "Retry-After": "60" } },
+  );
 }
 
 /** 本文を読む。JSON のオブジェクトでなければ null */
@@ -104,6 +115,10 @@ export async function POST(request: Request): Promise<Response> {
     }
     if (originStations.length < 2) {
       return badRequest("有効な最寄駅を2駅以上入力してください.");
+    }
+
+    if (!canSearch(request.headers, originStations.length)) {
+      return tooManySearches();
     }
 
     const result = await searchCenter({

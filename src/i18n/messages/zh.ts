@@ -113,6 +113,7 @@ export const zh: Messages = {
     network: "无法连接。请检查网络连接后重试。",
     timeout: "服务器未在规定时间内响应。请在网络较好的地方重试。",
     badResponse: "无法处理。请稍后重试。",
+    busy: "当前搜索过多。请等待约1分钟后重试。",
   },
 
   steps: {

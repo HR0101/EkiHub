@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SHARE_LINK_DAYS } from "@/lib/shareLink";
+import { clientKey } from "@/server/centerSearch";
 import {
   MAX_CLIENT_LINKS_PER_DAY,
   MAX_CLIENT_LINKS_PER_MINUTE,
@@ -9,7 +10,6 @@ import {
   MAX_LINKS_PER_MINUTE,
   createShareLinkLimiter,
   createShareLinkRepository,
-  shareLinkClientKey,
 } from "@/server/shareLinkRepository";
 import { POST } from "../app/api/share/route";
 import ShortLinkPage from "../app/s/[id]/page";
@@ -160,12 +160,12 @@ describe("接続元ごとの上限", () => {
     ["空", "", null],
   ])("%s", (_, ip, key) => {
     const headers = { "CF-Connecting-IP": ip };
-    expect(shareLinkClientKey(new Request(ORIGIN, { headers }))).toBe(key);
+    expect(clientKey(new Headers(headers))).toBe(key);
   });
 
   it("利用者が書き換えられる X-Forwarded-For は使わない", () => {
     const headers = { "X-Forwarded-For": "192.0.2.1" };
-    expect(shareLinkClientKey(new Request(ORIGIN, { headers }))).toBeNull();
+    expect(clientKey(new Headers(headers))).toBeNull();
   });
 });
 
