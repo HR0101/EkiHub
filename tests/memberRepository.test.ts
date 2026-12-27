@@ -1,5 +1,13 @@
-import { afterEach, expect, it } from "vitest";
-import { mkdtempSync, rmSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import {
@@ -78,4 +86,79 @@ it.each([
   { ...input, mode: "C" },
 ])("rejects malformed saved search input", (value) => {
   expect(() => parseGroupInput(value)).toThrow();
+});
+
+describe("デプロイ前のバックアップ（--rotate）", () => {
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  let directory: string;
+  let backups: string;
+  beforeEach(() => {
+    directory = mkdtempSync(join(tmpdir(), "ekihub-backup-"));
+    backups = join(directory, "backups");
+  });
+  afterEach(() => rmSync(directory, { recursive: true, force: true }));
+
+  const live = () => join(directory, "members.sqlite");
+  const backUp = () =>
+    execFileSync(
+      process.execPath,
+      ["scripts/backupMembers.mjs", "--rotate", backups],
+      { env: { ...process.env, MEMBER_DATABASE_PATH: live() }, stdio: "pipe" },
+    );
+  /** 指定した日数だけ前に取ったことにする、バックアップの名前 */
+  const nameFromDaysAgo = (days: number) => {
+    const stamp = new Date(Date.now() - days * DAY_MS).toISOString();
+    return `members-${stamp.slice(0, 19).replace(/[-:]/g, "")}Z.sqlite`;
+  };
+  const place = (...names: string[]) => {
+    mkdirSync(backups, { recursive: true });
+    for (const name of names) writeFileSync(join(backups, name), "old");
+  };
+
+  it("使用中の会員データを控え、そこから元に戻せる", () => {
+    const repo = createMemberRepository(live());
+    repositories.push(repo);
+    const group = repo.create("google:alice", input);
+    backUp();
+
+    const [name, ...rest] = readdirSync(backups);
+    expect(rest).toEqual([]);
+    expect(statSync(join(backups, name!)).mode & 0o777).toBe(0o600);
+    repo.remove("google:alice", group.id);
+    const restored = createMemberRepository(join(backups, name!));
+    repositories.push(restored);
+    expect(restored.list("google:alice")).toEqual([group]);
+  });
+
+  it("新しい10件だけを残し、期限切れと書きかけを消す。ほかのファイルには触れない", () => {
+    repositories.push(createMemberRepository(live()));
+    const recent = Array.from({ length: 12 }, (_, i) => nameFromDaysAgo(i + 1));
+    place(...recent, `${nameFromDaysAgo(3)}.partial`, "memo.txt", "members.sqlite");
+    backUp();
+    const names = readdirSync(backups);
+    expect(names).toHaveLength(12);
+    expect(names).toEqual(
+      expect.arrayContaining([...recent.slice(0, 9), "memo.txt", "members.sqlite"]),
+    );
+  });
+
+  it("件数が少なくても、90日を過ぎたものは消す", () => {
+    repositories.push(createMemberRepository(live()));
+    const recent = nameFromDaysAgo(89);
+    place(recent, nameFromDaysAgo(91));
+    backUp();
+    const names = readdirSync(backups);
+    expect(names).toHaveLength(2);
+    expect(names).toContain(recent);
+  });
+
+  it.each([
+    ["会員データが無い", () => {}],
+    ["壊れている", () => writeFileSync(live(), "broken".repeat(1000))],
+  ])("%sときは失敗を知らせ、前のバックアップを消さない", (_, prepare) => {
+    prepare();
+    place(nameFromDaysAgo(100));
+    expect(backUp).toThrow();
+    expect(readdirSync(backups)).toHaveLength(1);
+  });
 });

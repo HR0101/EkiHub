@@ -190,6 +190,19 @@ jobs:
             (cd "$RELEASE.new" && ./node -e 'const D=require("better-sqlite3");const d=new D(":memory:");d.prepare("SELECT 1").get();d.close()')
             rm -f "/tmp/$BUNDLE"
 
+            # 入れ替える前に会員データを控える。失敗したら、稼働中のまま止める。
+            # 同じVMの中に置くので、VMやディスクの故障には備えられない。
+            BACKUP_DIR="$HOME/ekihub-app/member-backups"
+            if [ -f "$MEMBER_DIR/members.sqlite" ]; then
+              (cd "$RELEASE.new" && MEMBER_DATABASE_PATH="$MEMBER_DIR/members.sqlite" \
+                ./node scripts/backupMembers.mjs --rotate "$BACKUP_DIR")
+            elif [ -n "$(ls -A "$BACKUP_DIR" 2>/dev/null)" ]; then
+              echo "バックアップはあるのに、会員データが見つかりません。"
+              exit 1
+            else
+              echo "会員データがまだ無いため、バックアップは省きます。"
+            fi
+
             rm -rf "$RELEASE.prev"
             if [ -d "$RELEASE" ]; then mv "$RELEASE" "$RELEASE.prev"; fi
             mv "$RELEASE.new" "$RELEASE"
